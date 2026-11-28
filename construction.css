@@ -98,5 +98,8 @@
 .lp-object:has(.lp-value-scene)>i{opacity:calc(1 - var(--value-built,0));transition:opacity .15s}
 .lp-object .lp-value-scene{inset:-12% 0;width:100%;height:124%}
 .lp-station-access .lp-value-paper{fill:#e5f2d8}.lp-coin-finish .lp-value-paper{fill:#d9edc6;stroke:#8fad76}
+.lp-coin-station[data-coin-stage="3d"] .lp-value-scene{visibility:hidden}
+.lp-coin-station[data-coin-stage="3d"]>span{font-size:14px;letter-spacing:0;line-height:1.4;width:125%;bottom:-30px;color:#456447}
+@media(max-width:760px){.lp-coin-station[data-coin-stage="3d"]>span{font-size:12px;bottom:-34px}.lp-journey-heading{padding-top:235px}}
 @media(prefers-reduced-motion:reduce){.lp-value-scene{opacity:1;transform:none;--value-built:1!important;--value-unbuilt:0!important}.lp-value-scene *{stroke-dashoffset:0}.lp-value-columns{transform:none}}
 @media(max-width:760px){.lp-journey-heading>h2,.lp-journey-heading>p,.lp-preview-copy{padding-right:38px}}

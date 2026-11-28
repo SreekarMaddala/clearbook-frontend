@@ -39,6 +39,16 @@ const {chromium}=require('playwright');
    assert.equal(await page.locator('.lp-coin-journey canvas').count(),1,'One journey renderer is reused across sections.');
   }
   await visitStation('platform');await page.screenshot({path:path.join(out,'journey-platform.png')});
+  const platform=page.locator('[data-coin-anchor="platform"]');
+  await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.coinAction==='stamp');
+  const firstFrame=await page.locator('.lp-coin-journey canvas').screenshot();
+  await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.coinAction==='pay');
+  assert.match(await platform.textContent(),/right person/,'Caption explains the coin action without scrolling.');
+  assert.notDeepEqual(await page.locator('.lp-coin-journey canvas').screenshot(),firstFrame,'3D scene keeps moving while scroll is stationary.');
+  await page.screenshot({path:path.join(out,'journey-platform-pay.png')});
+  await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.coinAction==='insight');
+  assert.match(await platform.textContent(),/clear picture/);
+  await page.screenshot({path:path.join(out,'journey-platform-insight.png')});
   const journeyCanvas=await page.locator('.lp-coin-journey canvas').evaluate(el=>{window.journeyCanvasUnderTest=el;return !!el;});assert.ok(journeyCanvas);
   for(const station of ['payment','people','records','team','insights','access','finish']){
    await visitStation(station);
@@ -47,9 +57,10 @@ const {chromium}=require('playwright');
   await page.screenshot({path:path.join(out,'journey-finish.png')});
   assert.equal(await page.locator('.landing-page').getAttribute('data-coin-journey'),'finish');
   await page.setViewportSize({width:390,height:844});
-  for(const station of ['platform','payment','people','access','finish']){await visitStation(station);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
+  for(const station of ['platform','payment','people','access','finish']){await visitStation(station);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);if(station==='platform'){await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.coinStage==='3d');await page.screenshot({path:path.join(out,'journey-platform-mobile.png')});}}
   await page.setViewportSize({width:1440,height:1050});
   await story(.1,'work');
+  assert.equal(await platform.getAttribute('data-coin-stage'),null,'Leaving the scene restores its static illustration.');
   assert.equal(await page.locator('.lp-coin-journey').evaluate(el=>getComputedStyle(el).opacity),'0','Returning to the worksite restores the original coin.');
   const firstObject=page.locator('.lp-workflow-grid .lp-object').first();
   await firstObject.scrollIntoViewIfNeeded();

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import {updateCoinScenes,clearCoinScenes} from './coin-scenes.js';
+import {createCoinStage} from './coin-stage.js';
 
 // Reparent the actual fragment mesh; the worksite and camera never follow it.
 export function mountCoinJourney({coin,container,camera,world}){
  const page=container.closest('.landing-page'),chapter=container.closest('.lp-construction-chapter');
  if(!page||!chapter)return {update(){},destroy(){}};
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- let renderer,layer,scene,view,halo,shadow,stars,active=false,disposed=false,litStation=null;
+ let renderer,layer,scene,view,halo,shadow,stars,stage,active=false,disposed=false,litStation=null;
  const resources=[],materials=[],origin=new THREE.Vector3(.5,.57,2.05),top=new THREE.Vector3(.5,1.18,2.05),projected=new THREE.Vector3();
  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n)),lerp=THREE.MathUtils.lerp;
  const names=['platform','payment','people','records','team','insights','access','finish'];
@@ -24,10 +25,10 @@ export function mountCoinJourney({coin,container,camera,world}){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(64,64,0,64,64,64);gradient.addColorStop(0,'rgba(74,55,9,.3)');gradient.addColorStop(1,'rgba(74,55,9,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
   const texture=new THREE.CanvasTexture(canvas);resources.push(texture);const shadowMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:.5,depthWrite:false});materials.push(shadowMaterial);const plane=new THREE.PlaneGeometry(1,1);resources.push(plane);shadow=new THREE.Mesh(plane,shadowMaterial);shadow.position.z=-30;scene.add(shadow);
   const starGeometry=new THREE.OctahedronGeometry(1);resources.push(starGeometry);stars=Array.from({length:9},(_,i)=>{const material=new THREE.MeshBasicMaterial({color:0xd7b76c,transparent:true,opacity:(1-i/10)*.55,depthWrite:false});materials.push(material);const star=new THREE.Mesh(starGeometry,material);scene.add(star);return star;});
-  resize();return true;
+  stage=createCoinStage(scene);resize();return true;
  }
  function resize(){if(!renderer)return;renderer.setSize(innerWidth,innerHeight,false);view.left=-innerWidth/2;view.right=innerWidth/2;view.top=innerHeight/2;view.bottom=-innerHeight/2;view.updateProjectionMatrix();}
- function restore(){if(active){world.add(coin);coin.scale.setScalar(1);active=false;}if(layer)layer.style.opacity='0';litStation?.removeAttribute('data-coin-active');litStation=null;delete page.dataset.coinJourney;}
+ function restore(){if(active){world.add(coin);coin.scale.setScalar(1);active=false;}stage?.hide();if(layer)layer.style.opacity='0';litStation?.removeAttribute('data-coin-active');litStation=null;delete page.dataset.coinJourney;}
  function update(){
   if(disposed)return;
   const rect=chapter.getBoundingClientRect(),start=scrollY+rect.bottom-innerHeight;
@@ -57,13 +58,19 @@ export function mountCoinJourney({coin,container,camera,world}){
   const cardNames=['records','team','insights'],rail=cardNames.includes(a.name)&&cardNames.includes(b.name)?70:innerWidth-45;
   // The coin tucks into its edge during flight, then presses into each scene.
   const landing=Math.sin(clamp((t-.72)/.28)*Math.PI);
-  const size=lerp(a.size,b.size,t)*(small?1-sweep*.38:1)*(1-landing*.12);
+  const closest=t<.5?a:b,anchor=page.querySelector('[data-coin-anchor="'+closest.name+'"]');
+  const performing=['platform','people'].includes(closest.name)&&Math.abs(scrollY-closest.scroll)<innerHeight*.3;
+  let action={x:0,y:0,spin:0};
+  const blend=performing?THREE.MathUtils.smoothstep(1-Math.abs(scrollY-closest.scroll)/(innerHeight*.3),0,.65):0;
+  if(performing){action=stage.update({anchor,point:closest,time:performance.now(),width:innerWidth,height:innerHeight,blend});anchor.dataset.coinStage='3d';}
+  else stage.hide();
+  const size=lerp(a.size,b.size,t)*(small?1-sweep*.38:1)*(1-landing*.12)*(1-blend*.38);
   const pathX=lerp(a.x,b.x,t)+sweep*direction*(small?12:65);
-  const x=clamp(small?lerp(pathX,rail,sweep*.8):pathX,size*.6,innerWidth-size*.6);
-  const y=clamp(lerp(a.y,b.y,t)-sweep*(small?28:75)+landing*12,size*.6+12,innerHeight-size*.6-15);
+  const x=clamp(lerp(small?lerp(pathX,rail,sweep*.8):pathX,closest.x,blend)+action.x,size*.6,innerWidth-size*.6);
+  const y=clamp(lerp(lerp(a.y,b.y,t)-sweep*(small?28:75)+landing*12,closest.y,blend)-action.y,size*.6+12,innerHeight-size*.6-15);
   if(!active){scene.add(coin);active=true;}
   coin.position.set(x-innerWidth/2,innerHeight/2-y,0);coin.scale.setScalar(size/1.22);
-  const turn=scrollY*.004,rotation=new THREE.Quaternion().setFromEuler(new THREE.Euler(.12+Math.sin(turn*.6)*.12,.2+Math.sin(turn)*.42+sweep*Math.PI*2,.08*Math.sin(turn*.7)));
+  const turn=scrollY*.004,rotation=new THREE.Quaternion().setFromEuler(new THREE.Euler(.12+Math.sin(turn*.6)*.12,.2+Math.sin(turn)*.42+sweep*Math.PI*2+action.spin,.08*Math.sin(turn*.7)));
   coin.quaternion.copy(index===0?initialQ.clone().slerp(rotation,t):rotation);
   halo.position.set(coin.position.x,coin.position.y,-20);halo.scale.setScalar(size*(.67+landing*.8));halo.rotation.set(.25,Math.sin(turn*.4)*.6,turn*.2);halo.material.opacity=.12+landing*.4;
   shadow.position.set(coin.position.x,coin.position.y-size*.66,-30);shadow.scale.set(size*1.65,size*.35,1);
@@ -73,7 +80,8 @@ export function mountCoinJourney({coin,container,camera,world}){
   if(nextLit!==litStation){litStation?.removeAttribute('data-coin-active');nextLit?.setAttribute('data-coin-active','');litStation=nextLit;}
   layer.style.opacity='1';layer.dataset.station=station;page.dataset.coinJourney=station;
   renderer.render(scene,view);
+  return performing;
  }
  window.addEventListener('resize',resize,{passive:true});
- return {update,destroy(){disposed=true;restore();clearCoinScenes(page);window.removeEventListener('resize',resize);renderer?.dispose();renderer?.forceContextLoss();layer?.remove();for(const resource of resources)resource.dispose();for(const material of materials)material.dispose();}};
+ return {update,destroy(){disposed=true;restore();stage?.destroy();clearCoinScenes(page);page.querySelectorAll('[data-coin-stage]').forEach(el=>{delete el.dataset.coinStage;delete el.dataset.coinAction;});window.removeEventListener('resize',resize);renderer?.dispose();renderer?.forceContextLoss();layer?.remove();for(const resource of resources)resource.dispose();for(const material of materials)material.dispose();}};
 }

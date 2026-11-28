@@ -111,7 +111,7 @@ export function mountConstructionScene(container,options={}){
  const journey=options.pose===undefined?mountCoinJourney({coin:fragmentGroup,container,camera,world}):null;
  const chapter=container.closest('.lp-construction-chapter'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=n=>THREE.MathUtils.clamp(n,0,1),smooth=(a,b,p)=>THREE.MathUtils.smoothstep(p,a,b);
- let wanted=0,current=0,frame=0,visible=true,disposed=false;
+ let wanted=0,current=0,frame=0,visible=true,disposed=false,journeyMoving=false;
  const hit=new THREE.Vector3(-.58,1.03,.41);
  function coinPosition(p,out){const pose=coinMotionAtProgress(p);return out.set(pose.x,pose.y,pose.z);}
  const trailPosition=new THREE.Vector3();
@@ -144,10 +144,10 @@ export function mountConstructionScene(container,options={}){
   glint.rotation.z=p*2;
   const burst=clamp((p-.31)/.18);dustMaterial.opacity=p>.31&&p<.49?Math.sin(burst*Math.PI)*.6:0;
   dust.forEach((m,i)=>{const a=i*2.399;m.position.set(hit.x+Math.cos(a)*burst*(.35+i*.018),hit.y+burst*(.75-(i%4)*.13)-burst*burst*.65,hit.z+Math.sin(a)*burst*.6);m.scale.setScalar(1-burst*.6);});
-  journey?.update();
+  journeyMoving=journey?.update()===true;
   renderer.render(scene,camera);
  }
- function animate(){frame=0;if(disposed||!visible||document.hidden)return;current+=(wanted-current)*.15;if(Math.abs(wanted-current)<.0002)current=wanted;renderPose(current);if(Math.abs(wanted-current)>.0002)frame=requestAnimationFrame(animate);}
+ function animate(){frame=0;if(disposed||!visible||document.hidden)return;current+=(wanted-current)*.15;if(Math.abs(wanted-current)<.0002)current=wanted;renderPose(current);if(Math.abs(wanted-current)>.0002||journeyMoving)frame=requestAnimationFrame(animate);}
  function request(){if(options.pose!==undefined){renderPose(options.pose);return;}if(!frame&&visible&&!document.hidden&&!disposed){if(motion.matches){renderPose(1);return;}frame=requestAnimationFrame(animate);}}
  function resize(){const r=container.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();renderPose(options.pose??(motion.matches?1:current));}
  function preference(){scroll();resize();}
