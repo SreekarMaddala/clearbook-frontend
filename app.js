@@ -75,6 +75,7 @@ async function api(path, {method='GET', body, key}={}) {
 const dataCache = new Map();
 let loadGeneration = 0, cacheWorkspace = null;
 let transactionTotal = 0, transactionRows = [], analyticsRows = [];
+let transactionCursors=new Map([[1,'']]), transactionCursorKey='', transactionCursorMode=false, transactionNextCursor=null;
 let searchTimer;
 function cachedResource(path) {
   if (!dataCache.has(path)) {
@@ -85,6 +86,7 @@ function cachedResource(path) {
   return dataCache.get(path);
 }
 function invalidateData(kind='all') {
+  transactionCursors=new Map([[1,'']]);transactionCursorKey='';transactionCursorMode=false;transactionNextCursor=null;pageNumber=1;
   for(const key of dataCache.keys()) {
     if(kind==='all'||key.startsWith('/transactions?')||key.startsWith('/dashboard?')||key===`/${kind}`)dataCache.delete(key);
   }
@@ -101,15 +103,25 @@ function transactionQuery({all=false}={}) {
     query.set('from',filters.from && filters.from>overviewMonth+'-01'?filters.from:overviewMonth+'-01');
     query.set('to',filters.to && filters.to<end?filters.to:end);
   }
+  query.set('pagination','cursor');
+  if(all)return query;
+  const signature=new URLSearchParams(query);signature.delete('page');
+  if(transactionCursorKey!==String(signature)){
+    transactionCursorKey=String(signature);transactionCursors=new Map([[1,'']]);transactionCursorMode=false;transactionNextCursor=null;pageNumber=1;query.set('page','1');
+  }
+  if(transactionCursorMode && !transactionCursors.has(pageNumber)){pageNumber=1;query.set('page','1');}
+  if(transactionCursors.get(pageNumber))query.set('cursor',transactionCursors.get(pageNumber));
   return query;
 }
 async function allTransactionPages(query=new URLSearchParams({limit:'200',page:'1'}), read=api) {
-  const rows=[];
+  query=new URLSearchParams(query);query.delete('cursor');
+  const rows=[];query.set('pagination','cursor');
   for(let number=1;;number++){
     query.set('page',String(number));
     const result=await read('/transactions?'+query);
     rows.push(...result.items);
-    if(rows.length>=result.total||!result.items.length)return rows;
+    if(result.pagination==='cursor'){if(!result.next_cursor)return rows;query.set('cursor',result.next_cursor);}
+    else if(rows.length>=result.total||!result.items.length)return rows;
   }
 }
 function refreshData(notify=false, invalidate=true) {
@@ -140,7 +152,7 @@ async function loadSnapshot(notify=false) {
       }
     }
     const workspaceId=workspaceSession?.workspace?.id||'local';
-    if(cacheWorkspace!==workspaceId){dataCache.clear();analyticsRows=[];summary={totals:{expenses:0,fronted:0,settled:0,outstanding:0},creditors:[]};connected=false;snapshotWorkspaceId=null;db={accounts:[],vendors:[],clients:[],transactions:[]};cacheWorkspace=workspaceId;}
+    if(cacheWorkspace!==workspaceId){transactionCursorKey='';transactionCursors=new Map([[1,'']]);transactionCursorMode=false;transactionNextCursor=null;pageNumber=1;dataCache.clear();analyticsRows=[];summary={totals:{expenses:0,fronted:0,settled:0,outstanding:0},creditors:[]};connected=false;snapshotWorkspaceId=null;db={accounts:[],vendors:[],clients:[],transactions:[]};cacheWorkspace=workspaceId;}
     const refs=['accounts'];
     if(['overview','transactions','analytics','vendors','staff','subcontractors'].includes(requestedPage))refs.push('vendors');
     if(['overview','transactions','analytics','clients'].includes(requestedPage))refs.push('clients');
@@ -163,12 +175,12 @@ async function loadSnapshot(notify=false) {
       else db[name]=value.items;
     }
     summary=dashboardData;
-    if(result){transactionRows=result.items;transactionTotal=result.total;}
+    if(result){transactionRows=result.items;transactionTotal=result.total;transactionCursorMode=result.pagination==='cursor';transactionNextCursor=result.next_cursor||null;if(transactionNextCursor)transactionCursors.set(pageNumber+1,transactionNextCursor);else transactionCursors.delete(pageNumber+1);}
     if(reportRows)analyticsRows=reportRows;
     db.transactions=reportRows||transactionRows;
     snapshotWorkspaceId=workspaceSession?.workspace?.id||null;
     connected=true;lastRefreshed=new Date();
-    if(result&&pageNumber>Math.max(1,Math.ceil(result.total/(page==='overview'?5:10)))){
+    if(result&&!transactionCursorMode&&pageNumber>Math.max(1,Math.ceil(result.total/(page==='overview'?5:10)))){
       pageNumber=Math.max(1,Math.ceil(result.total/(page==='overview'?5:10)));
       return await refreshData(false,false);
     }
@@ -256,7 +268,7 @@ function showSearchSuggestions(){
  list.hidden=false;input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');
 }
 function selectSearchName(name){search=name;pageNumber=1;reloadTransactions();render();document.querySelector('#search').focus();closeSearchSuggestions();}
-function table(){const list=filteredTransactions(),size=page==='overview'?5:10;const total=transactionTotal,pages=Math.max(1,Math.ceil(total/size));const rows=list;const pageButtons=[...new Set([1,...Array.from({length:5},(_,i)=>pageNumber-2+i).filter(n=>n>=1&&n<=pages),pages])].sort((a,b)=>a-b);return `<section class="panel transaction-panel"><div class="table-toolbar"><div class="table-title"><h2>${page==='overview'?'Recent transactions':'All transactions'}</h2><span class="count-pill">${total}</span></div><div class="toolbar-actions">${searchField()}${button('Filters','filters','filter')}</div></div><div class="filters">${[['all','All transactions'],['internal','Business funded'],['external','Externally funded'],['pending','Pending payback'],['paybacks','Repayments'],['credits','Credits received']].map(([id,name])=>`<button class="chip ${tab===id?'active':''}" data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>${showFilters?transactionFilterControls():''}<div class="table-scroll"><table><thead><tr><th>DATE</th><th>TYPE</th><th>FROM</th><th>TO</th><th>CATEGORY</th><th>LOCATION</th><th>MODE</th><th style="text-align:right">AMOUNT</th><th>STATUS</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map(t=>{const [status,label]=reimbursement(t);return `<tr class="transaction-row" data-detail="${esc(t.id)}" tabindex="0" aria-haspopup="dialog" aria-label="View transaction dated ${esc(dateLabel(t.date))}"><td>${dateLabel(t.date)}</td><td>${esc(t.type==='CREDIT'?'Credit':t.type==='PAYBACK'?'Payback':t.type==='TRANSFER'?'Transfer':'Debit')}</td><td>${esc(t.type==='CREDIT'?client(t.client_id)?.name:account(t.payer)?.name)}</td><td>${esc(payeeName(t)||account(t.recipient)?.name||'—')}</td><td>${esc(t.category||(t.type==='PAYBACK'?'Payback / Settlement':t.type==='CREDIT'?'Client receipt':'Account transfer'))}</td><td>${esc(t.location)}</td><td>${esc(t.mode==='CASH'?'Cash':t.mode)}</td><td class="amount">${money(t.amount)}</td><td><span class="status ${status}">${label}</span></td><td><button class="row-action" data-detail="${t.id}" aria-label="View transaction dated ${esc(dateLabel(t.date))}">${icon('more')}</button></td></tr>`;}).join('')}</tbody></table>${!rows.length?loading?'<div class="empty" role="status">Loading transactions...</div>':loadError?'<div class="empty">Unable to load transactions. Use Refresh to retry.</div>':'<div class="empty">No transactions match your filters. Try a different search.</div>':''}</div><div class="table-footer"><span>${total?`Showing ${(pageNumber-1)*size+1}–${Math.min(pageNumber*size,total)} of ${total} transactions`:'0 transactions'}</span><div class="pagination"><button data-pagination="${pageNumber-1}" ${pageNumber===1?'disabled':''} aria-label="Previous page">‹</button>${pageButtons.map(n=>`<button data-pagination="${n}" class="${pageNumber===n?'active':''}" aria-label="Page ${n}" ${pageNumber===n?'aria-current="page"':''}>${n}</button>`).join('')}<button data-pagination="${pageNumber+1}" ${pageNumber===pages?'disabled':''} aria-label="Next page">›</button></div></div></section>`;}
+function table(){const list=filteredTransactions(),size=page==='overview'?5:10;const total=transactionTotal,pages=transactionCursorMode?pageNumber+(transactionNextCursor?1:0):Math.max(1,Math.ceil(total/size));const rows=list;const pageButtons=transactionCursorMode?[pageNumber]:[...new Set([1,...Array.from({length:5},(_,i)=>pageNumber-2+i).filter(n=>n>=1&&n<=pages),pages])].sort((a,b)=>a-b);return `<section class="panel transaction-panel"><div class="table-toolbar"><div class="table-title"><h2>${page==='overview'?'Recent transactions':'All transactions'}</h2><span class="count-pill">${total??rows.length}</span></div><div class="toolbar-actions">${searchField()}${button('Filters','filters','filter')}</div></div><div class="filters">${[['all','All transactions'],['internal','Business funded'],['external','Externally funded'],['pending','Pending payback'],['paybacks','Repayments'],['credits','Credits received']].map(([id,name])=>`<button class="chip ${tab===id?'active':''}" data-tab="${id}" aria-pressed="${tab===id}">${name}</button>`).join('')}</div>${showFilters?transactionFilterControls():''}<div class="table-scroll"><table><thead><tr><th>DATE</th><th>TYPE</th><th>FROM</th><th>TO</th><th>CATEGORY</th><th>LOCATION</th><th>MODE</th><th style="text-align:right">AMOUNT</th><th>STATUS</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map(t=>{const [status,label]=reimbursement(t);return `<tr class="transaction-row" data-detail="${esc(t.id)}" tabindex="0" aria-haspopup="dialog" aria-label="View transaction dated ${esc(dateLabel(t.date))}"><td>${dateLabel(t.date)}</td><td>${esc(t.type==='CREDIT'?'Credit':t.type==='PAYBACK'?'Payback':t.type==='TRANSFER'?'Transfer':'Debit')}</td><td>${esc(t.type==='CREDIT'?client(t.client_id)?.name:account(t.payer)?.name)}</td><td>${esc(payeeName(t)||account(t.recipient)?.name||'—')}</td><td>${esc(t.category||(t.type==='PAYBACK'?'Payback / Settlement':t.type==='CREDIT'?'Client receipt':'Account transfer'))}</td><td>${esc(t.location)}</td><td>${esc(t.mode==='CASH'?'Cash':t.mode)}</td><td class="amount">${money(t.amount)}</td><td><span class="status ${status}">${label}</span></td><td><button class="row-action" data-detail="${t.id}" aria-label="View transaction dated ${esc(dateLabel(t.date))}">${icon('more')}</button></td></tr>`;}).join('')}</tbody></table>${!rows.length?loading?'<div class="empty" role="status">Loading transactions...</div>':loadError?'<div class="empty">Unable to load transactions. Use Refresh to retry.</div>':'<div class="empty">No transactions match your filters. Try a different search.</div>':''}</div><div class="table-footer"><span>${transactionCursorMode?`Page ${pageNumber} | ${rows.length} transactions`:total?`Showing ${(pageNumber-1)*size+1}–${Math.min(pageNumber*size,total)} of ${total} transactions`:'0 transactions'}</span><div class="pagination"><button data-pagination="${pageNumber-1}" ${pageNumber===1?'disabled':''} aria-label="Previous page">‹</button>${pageButtons.map(n=>`<button data-pagination="${n}" class="${pageNumber===n?'active':''}" aria-label="Page ${n}" ${pageNumber===n?'aria-current="page"':''}>${n}</button>`).join('')}<button data-pagination="${pageNumber+1}" ${pageNumber===pages?'disabled':''} aria-label="Next page">›</button></div></div></section>`;}
 function creditorStrip(){return `<section class="panel creditor-strip"><div class="panel-heading"><div><h2>A quick look at paybacks</h2><p class="panel-subtitle">A little help, clearly accounted for.</p></div><a class="button text" href="#creditors">View all paybacks ${icon('arrow')}</a></div><div class="creditor-mini-grid">${externalAccounts().slice(0,3).map((a,i)=>`<div class="creditor-mini"><span class="initials ${['','sage','lilac'][i]}">${esc(initials(a.owner))}</span><div><strong>${esc(a.owner)}</strong><small>${esc(a.name)}</small></div><div class="balance"><strong>${money(creditorStats(a.id).balance)}</strong><button data-repay="${a.id}">Record payback ↗</button></div></div>`).join('')}</div></section>`;}
 function creditors(){return `${heading('Good accounts. Clear relationships.','See who has your back, and what you owe them.','PAYBACKS & REIMBURSEMENTS')}${metrics(true)}<div class="creditor-cards">${externalAccounts().map((a,i)=>{const s=creditorStats(a.id);return `<section class="panel creditor-card"><div class="person"><span class="initials ${['','sage','lilac'][i%3]}">${esc(initials(a.owner))}</span><div><h2>${esc(a.owner)}</h2><small>${esc(a.name)}</small></div></div><div class="detail-line"><span>Total funded</span><strong>${money(s.fronted)}</strong></div><div class="detail-line"><span>Total reimbursed</span><strong>${money(s.settled)}</strong></div><div class="owed-line"><span>Outstanding balance</span><strong>${money(s.balance)}</strong></div><button class="button ${s.balance>0?'primary':''}" data-repay="${a.id}" ${s.balance<=0?'disabled':''}>${icon('transactions')} ${s.balance>0?'Record payback':'All settled'}</button></section>`;}).join('')}</div><p class="section-note">${icon('creditors')} Repayments reduce what you owe. They don’t count as a second debit. Partial reimbursements are allocated to the oldest debits first by the server.</p>`;}
 function directory(){
