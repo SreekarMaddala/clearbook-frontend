@@ -69,7 +69,7 @@ export function mountCoinJourney({coin,container,camera,world}){
   const x=clamp(lerp(small?lerp(pathX,rail,sweep*.8):pathX,closest.x,blend)+action.x,size*.6,innerWidth-size*.6);
   const y=clamp(lerp(lerp(a.y,b.y,t)-sweep*(small?28:75)+landing*12,closest.y,blend)-action.y,size*.6+12,innerHeight-size*.6-15);
   if(!active){scene.add(coin);active=true;}
-  coin.position.set(x-innerWidth/2,innerHeight/2-y,0);coin.scale.setScalar(size/1.22);
+  coin.position.set(x-innerWidth/2,innerHeight/2-y,action.z||0);coin.scale.setScalar(size/1.22);
   const turn=scrollY*.004,rotation=new THREE.Quaternion().setFromEuler(new THREE.Euler(.12+Math.sin(turn*.6)*.12,.2+Math.sin(turn)*.42+sweep*Math.PI*2+action.spin,.08*Math.sin(turn*.7)));
   coin.quaternion.copy(index===0?initialQ.clone().slerp(rotation,t):rotation);
   halo.position.set(coin.position.x,coin.position.y,-20);halo.scale.setScalar(size*(.67+landing*.8));halo.rotation.set(.25,Math.sin(turn*.4)*.6,turn*.2);halo.material.opacity=.12+landing*.4;
