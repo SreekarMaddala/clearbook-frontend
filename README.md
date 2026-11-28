@@ -17,9 +17,12 @@ platform, payment, people, workflow, access and footer stations. A fixed transpa
 renderer carries only the coin; content and the worksite remain steady. Its overlay
 ignores pointer events, reuses its renderer, supports reverse scrolling, and returns
 the mesh to the original scene when scrolling back. Platform and people headings
-include a modelled 3D office with an accountant, a hard-hat worker, a desk,
+include a modelled 3D office with an accountant, a photo-inspired character, a desk,
 laptop, receipt printer, payment stamp and tray. The coin moves between the
-tray, the worker's hand and the laptop chart. Captions explain each action, and the scene continues while the
+tray, the character's hand and the laptop chart. The character has curly hair,
+sunglasses, a beard and a black graphic tee, and uses rigged arms to stamp a
+payment, receive the coin and type at the laptop. Captions explain each action,
+and the scene continues while the
 visitor pauses scrolling. It shares the journey renderer and pauses in hidden
 tabs or outside these headings. Mobile uses smaller coins and
 separate station spacing; reduced motion uses static coin artwork.

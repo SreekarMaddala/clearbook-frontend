@@ -48,6 +48,7 @@ const {chromium}=require('playwright');
   await page.screenshot({path:path.join(out,'journey-platform-pay.png')});
   await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.coinAction==='insight');
   assert.match(await platform.textContent(),/clear picture/);
+  await page.waitForTimeout(1100); // Capture the settled typing pose after he reaches the laptop.
   await page.screenshot({path:path.join(out,'journey-platform-insight.png')});
   const journeyCanvas=await page.locator('.lp-coin-journey canvas').evaluate(el=>{window.journeyCanvasUnderTest=el;return !!el;});assert.ok(journeyCanvas);
   for(const station of ['payment','people','records','team','insights','access','finish']){
