@@ -33,7 +33,7 @@ window.ClearbookAssistant = (() => {
     input=node('input');input.id='business-question';input.name='question';input.maxLength=1000;input.required=true;input.autocomplete='off';input.placeholder='e.g. Why did spending increase this month?';
     send=node('button','Ask');send.type='submit';form.append(label,input,send);
     form.addEventListener('submit',event=>{event.preventDefault();submit();});
-    const foot=node('p','AI answers may contain mistakes. Check the source records. Read-only access; relevant questions and data are sent to Amazon Bedrock.','assistant-footnote');
+    const foot=node('p','AI answers may contain mistakes. Check the source records. Relevant questions and records are sent to the configured AI service (Bedrock or Gemini).','assistant-footnote');
     panel.append(header,transcript,form,foot);root.append(panel,launcher);document.body.append(root);
     launcher.addEventListener('click',()=>{if(panel.hidden){panel.hidden=false;launcher.setAttribute('aria-expanded','true');input.focus();}else close();});
     root.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){event.preventDefault();close();}});
@@ -55,7 +55,7 @@ window.ClearbookAssistant = (() => {
       if(result.period)bubble.append(node('small',result.period+' · Reversed entries excluded'));
       for(const item of result.breakdown||[])bubble.append(node('p',item.name+' — '+money(item.amount_paise),'assistant-record'));
       if(result.records?.length){
-        bubble.append(node('h3',result.mode==='bedrock'?'Source records (sample from the lookups)':('Matching records'+(result.count>10?' (latest 10 of '+result.count+')':''))));
+        bubble.append(node('h3',['bedrock','gemini'].includes(result.mode)?'Source records (sample from the lookups)':('Matching records'+(result.count>10?' (latest 10 of '+result.count+')':''))));
         for(const record of result.records){const row=node('p',record.date+' · '+record.name+' · '+record.category+' · '+money(record.amount_paise),'assistant-record');row.append(node('small','Record '+record.id));bubble.append(row);}
         const link=node('a','Open transaction ledger');link.href='#transactions';link.addEventListener('click',close);bubble.append(link);
       }
