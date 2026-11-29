@@ -46,29 +46,34 @@ const {chromium}=require('playwright');
   assert.match(await platform.textContent(),/right person/,'Caption explains the coin action without scrolling.');
   assert.notDeepEqual(await page.locator('.lp-coin-journey canvas').screenshot(),firstFrame,'3D scene keeps moving while scroll is stationary.');
   await page.screenshot({path:path.join(out,'journey-platform-pay.png')});
-  await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.coinAction==='insight');
-  assert.match(await platform.textContent(),/clear picture/);
-  await page.waitForTimeout(1100); // Capture the settled typing pose after he reaches the laptop.
-  await page.screenshot({path:path.join(out,'journey-platform-insight.png')});
+  await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.walletState==='depositing');
+  assert.match(await platform.textContent(),/wallet/);
+  await page.waitForTimeout(900);
+  await page.screenshot({path:path.join(out,'journey-wallet-deposit.png')});
+  await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.walletState==='closed');
+  await page.screenshot({path:path.join(out,'journey-wallet-saved.png')});
+  const savedFrame=await page.locator('.lp-coin-journey canvas').screenshot();
+  await page.waitForTimeout(700);
+  assert.deepEqual(await page.locator('.lp-coin-journey canvas').screenshot(),savedFrame,'Coin stays inside the closed wallet after the animation.');
   const journeyCanvas=await page.locator('.lp-coin-journey canvas').evaluate(el=>{window.journeyCanvasUnderTest=el;return !!el;});assert.ok(journeyCanvas);
   for(const station of ['payment','people','records','team','insights','access','finish']){
    await visitStation(station);
    assert.equal(await page.evaluate(()=>window.journeyCanvasUnderTest===document.querySelector('.lp-coin-journey canvas')),true,'Journey does not remount between sections.');
   }
   await page.screenshot({path:path.join(out,'journey-finish.png')});
+  assert.equal(await page.locator('.lp-value-scene').count(),0,'Flat SVG illustrations are removed.');
+  assert.equal(await page.locator('[data-coin-anchor] > i,[data-coin-anchor] > b').count(),0,'CSS imitation models are removed.');
   assert.equal(await page.locator('.landing-page').getAttribute('data-coin-journey'),'finish');
   await page.setViewportSize({width:390,height:844});
   for(const station of ['platform','payment','people','access','finish']){await visitStation(station);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);if(station==='platform'){await page.waitForFunction(()=>document.querySelector('[data-coin-anchor="platform"]').dataset.coinStage==='3d');await page.screenshot({path:path.join(out,'journey-platform-mobile.png')});}}
   await page.setViewportSize({width:1440,height:1050});
   await story(.1,'work');
-  assert.equal(await platform.getAttribute('data-coin-stage'),null,'Leaving the scene restores its static illustration.');
+  assert.equal(await platform.getAttribute('data-coin-stage'),null,'Leaving the scene clears its animation state.');
   assert.equal(await page.locator('.lp-coin-journey').evaluate(el=>getComputedStyle(el).opacity),'0','Returning to the worksite restores the original coin.');
   const firstObject=page.locator('.lp-workflow-grid .lp-object').first();
   await firstObject.scrollIntoViewIfNeeded();
-  const beforeTurn=await firstObject.evaluate(el=>el.closest('article').style.getPropertyValue('--lp-object-turn'));
-  await page.evaluate(()=>window.scrollBy(0,120));
-  await page.waitForFunction(previous=>document.querySelector('.lp-workflow-grid article').style.getPropertyValue('--lp-object-turn')!==previous,beforeTurn);
-  assert.notEqual(await firstObject.evaluate(el=>getComputedStyle(el).transform),'none');
+  await page.waitForFunction(()=>[...document.querySelectorAll('.lp-workflow-grid [data-coin-anchor]')].every(el=>el.dataset.model3d==='true'));
+  await page.screenshot({path:path.join(out,'journey-workflow-3d.png')});
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'3D scroll effects must fit mobile screens.');
   await page.setViewportSize({width:1440,height:1050});
@@ -83,7 +88,7 @@ const {chromium}=require('playwright');
   await page.waitForFunction(()=>!document.querySelector('#clearbook-landing').classList.contains('lp-scroll-ready'));
   await page.waitForFunction(()=>document.querySelector('#clearbook-landing').dataset.workPhase==='recorded');
   assert.equal(await page.locator('.lp-construction-viewport').evaluate(el=>getComputedStyle(el).position),'relative');
-  assert.equal(await page.locator('.lp-coin-journey').evaluate(el=>getComputedStyle(el).display),'none','Reduced motion uses static station artwork.');
+  assert.notEqual(await page.locator('.lp-coin-journey').evaluate(el=>getComputedStyle(el).display),'none','Reduced motion keeps stationary 3D models.');
   for(const width of [360,390,768,1920]){
    await page.setViewportSize({width,height:900});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Horizontal overflow at '+width);

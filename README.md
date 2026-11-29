@@ -1,5 +1,20 @@
 # Clearbook frontend
 
+## Business data assistant
+
+Customer workspaces now include an **Ask Clearbook** panel for common questions
+about spending, client receipts, repayments and current creditor dues. Answers
+show their date range and up to ten matching records. This first version uses a
+bounded question interpreter, requires no AI API key, and asks for clarification
+for unsupported requests. Each question is independent. Conversation state clears
+on logout or workspace changes. Provider accounts do not see this panel.
+
+Deploy the backend's new `POST /api/assistant` route before this frontend. See
+[the backend assistant contract](../clearbook-backend/ASSISTANT.md) for supported
+questions, accounting rules and limits. Changes are local and not deployed.
+Run `npm run test:assistant` for browser checks of mobile layout, question submission,
+safe record rendering and session isolation.
+
 ## Public landing page
 
 Signed-out visitors see a responsive landing page with a locally bundled Three.js

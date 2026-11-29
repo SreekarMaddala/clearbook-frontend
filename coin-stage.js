@@ -1,4 +1,4 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // A modelled miniature office: two people, a desk, laptop and receipt terminal.
@@ -139,36 +139,53 @@ export function createCoinStage(scene){
  for(let i=0;i<5;i++){const leaf=mesh(new THREE.SphereGeometry(.10,12,8),mint,group,-1.75+Math.sin(i*2)*.12,-.64+(i%2)*.12,-.44+Math.cos(i*2)*.10);leaf.scale.set(.6,2.2,.4);leaf.rotation.z=(i-2)*.35;}
  for(let i=0;i<2;i++)box(.44,.07,.34,i?green:gold,group,1.55,-1.03+i*.08,-.55);
  const shadow=mesh(new THREE.CircleGeometry(1.96,64),floorShadow,group,0,-1.096,0);shadow.rotation.x=-Math.PI/2;
- const labels=['He stamps the payment','Payment reaches the right person','Your records become a clear picture'];
- const targets=[new THREE.Vector3(.10,.08,.60),new THREE.Vector3(.64,.12,.68),new THREE.Vector3(-.50,.80,.36)];
+ // An open leather wallet: the coin passes between the front and back pockets.
+ const leather=material(0x6e4831,.85),lining=material(0x281d18,.96),stitch=material(0xc49e68,.8);
+ const wallet=new THREE.Group();group.add(wallet);wallet.position.set(.98,-.14,.84);wallet.rotation.y=-.12;
+ box(.60,.38,.06,leather,wallet,0,0,-.06);
+ box(.54,.31,.055,lining,wallet,0,.015,0);
+ box(.60,.30,.06,leather,wallet,0,-.04,.075);
+ for(const side of [-1,1])box(.035,.35,.16,leather,wallet,side*.285,-.015,0);
+ for(let i=0;i<11;i++)box(.024,.009,.007,stitch,wallet,-.25+i*.05,-.165,.109,.002);
+ const flap=new THREE.Group();wallet.add(flap);flap.position.set(0,.16,-.06);
+ box(.60,.22,.04,leather,flap,0,.10,0);
+ sphere(.026,gold,flap,0,.15,.027);
+ const labels=['He stamps the payment','Payment reaches the right person','He puts the coin in his wallet','Payment kept. Records clear.'];
+ const targets=[new THREE.Vector3(.10,.08,.60),new THREE.Vector3(.64,.30,.90),new THREE.Vector3(.98,.40,.85)];
  const projected=new THREE.Vector3();
- let start=null,lastAnchor=null,originalCaption='';
- function hide(){group.visible=false;start=null;if(lastAnchor){delete lastAnchor.dataset.coinStage;delete lastAnchor.dataset.coinAction;delete lastAnchor.dataset.characterAction;const caption=lastAnchor.querySelector(':scope > span');if(caption)caption.textContent=originalCaption;}lastAnchor=null;}
+ let start=null,lastAnchor=null,originalCaption='',wasCarrying=false;
+ function hide(){group.visible=false;start=null;wasCarrying=false;if(lastAnchor){delete lastAnchor.dataset.coinStage;delete lastAnchor.dataset.coinAction;delete lastAnchor.dataset.characterAction;delete lastAnchor.dataset.walletState;const caption=lastAnchor.querySelector(':scope > span');if(caption)caption.textContent=originalCaption;}lastAnchor=null;}
  return {
-  update({anchor,point,time,width,height,blend}){
-   if(anchor!==lastAnchor){hide();start=time;lastAnchor=anchor;originalCaption=anchor.querySelector(':scope > span')?.textContent||'';}
-   const cycle=((time-start)/2800)%3,index=Math.floor(cycle),phase=cycle-index,unit=point.size*.83;
+  update({anchor,point,time,width,height,blend,carrying=true,reduced=false}){
+   if(anchor!==lastAnchor){hide();lastAnchor=anchor;originalCaption=anchor.querySelector(':scope > span')?.textContent||'';}
+   if(carrying&&!wasCarrying)start=time;
+   wasCarrying=carrying;
+   const elapsed=carrying?time-start:0,cycle=reduced||!carrying?3.99:Math.min(elapsed/2400,3.99),index=Math.floor(cycle),phase=cycle-index,unit=point.size*.83;
    group.position.set(point.x-width/2,height/2-point.y,-8);group.scale.setScalar(unit);group.visible=true;
    const pulse=Math.sin(phase*Math.PI),travel=THREE.MathUtils.smoothstep(phase,0,.32);
-   const places=[[.98,.35],[1.27,.35],[.48,-.1]],previous=places[(index+2)%3],next=places[index];
-   character.position.set(THREE.MathUtils.lerp(previous[0],next[0],travel),-1.09+Math.sin(travel*Math.PI)*.035,THREE.MathUtils.lerp(previous[1],next[1],travel));
-   accountant.head.rotation.y=.12+Math.sin(time*.0006)*.14;
-   portrait.rotation.set(index===2?.16:.02,index===1?-.24:-.38,Math.sin(time*.001)*.035);
-   const typing=Math.sin(time*.022)*.035;
-   const stampY=.06+Math.abs(Math.sin(phase*Math.PI*2))*.19;
-   const leftHand=index===0?new THREE.Vector3(.11,stampY+.24,.49):index===1?new THREE.Vector3(.64,.12,.68):new THREE.Vector3(-.24,-.02+typing,.27);
-   const rightHand=index===2?new THREE.Vector3(.02,-.03-typing,.33):new THREE.Vector3(1.12,-.16,.60);
-   poseCharacter(leftHand,rightHand);
-   anchor.dataset.characterAction=['stamping','receiving','typing'][index];
+   character.position.set(index===0?.98:1.27,-1.09,.35);
+   accountant.head.rotation.y=.12;
+   portrait.rotation.set(.03,index>=2?-.28:-.38,carrying&&index<3?Math.sin(time*.001)*.025:0);
+   const stampY=.06+(index===0?Math.abs(Math.sin(phase*Math.PI*2))*.19:0);
+   const depositing=index===2?THREE.MathUtils.smoothstep(phase,.28,.76):index===3?1:0;
+   const leftHand=index===0?new THREE.Vector3(.11,stampY+.24,.49):index===1?targets[1].clone():new THREE.Vector3(.98,.40-depositing*.44,.91);
+   poseCharacter(leftHand,new THREE.Vector3(1.08,-.14,.92));
+   anchor.dataset.characterAction=['stamping','receiving','saving','holding-wallet'][index];
    accountant.handRig.rotation.x=index===0?-pulse*.3:0;
-   stamp.position.y=index===0?stampY:.08;
+   stamp.position.y=stampY;
    receipt.scale.y=index===0?.6+phase*.4:1;
-   bars.forEach((bar,i)=>{const h=[.10,.19,.29][i],growth=index===2?.2+.8*Math.min(1,phase*3):1;bar.scale.y=growth;bar.position.y=h*growth/2-.18;});
-   projected.copy(targets[(index+2)%3]).lerp(targets[index],travel);projected.y+=Math.sin(travel*Math.PI)*.55;
+   bars.forEach((bar,i)=>{const h=[.10,.19,.29][i];bar.scale.y=1;bar.position.y=h/2-.18;});
+   flap.rotation.x=index>=2?THREE.MathUtils.lerp(-.5,-Math.PI,THREE.MathUtils.smoothstep(depositing,.78,1)):-.5;
+   if(index===0)projected.copy(targets[0]);
+   else if(index===1){projected.copy(targets[0]).lerp(targets[1],travel);projected.y+=Math.sin(travel*Math.PI)*.35;}
+   else {projected.copy(targets[1]).lerp(targets[2],travel);projected.y-=depositing*.48;}
    projected.applyEuler(group.rotation).multiplyScalar(unit);
+   const stored=index===3||depositing>.94;
    const caption=anchor.querySelector(':scope > span');if(caption&&caption.textContent!==labels[index])caption.textContent=labels[index];
-   anchor.dataset.coinAction=['stamp','pay','insight'][index];
-   return {x:projected.x*blend,y:projected.y*blend,z:(projected.z+12)*blend,spin:phase*Math.PI*2*blend};
+   anchor.dataset.coinAction=['stamp','pay','wallet','saved'][index];anchor.dataset.coinStage='3d';
+   anchor.dataset.walletState=stored?'closed':index===2?'depositing':'open';
+   // Keep a real coin inside the wallet; its front pocket occludes the last part of the drop.
+   return {x:projected.x*blend,y:projected.y*blend,z:(projected.z-8)*blend,spin:index>=2?.08:phase*Math.PI*2*blend,scale:stored?0:.45*(1-THREE.MathUtils.smoothstep(depositing,.80,.95)),moving:carrying&&index<3};
   },
   hide,
   destroy(){hide();group.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}

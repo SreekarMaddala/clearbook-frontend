@@ -1,0 +1,22 @@
+.business-assistant{position:fixed;right:24px;bottom:24px;z-index:90;font-family:inherit;color:#244c3d}
+.business-assistant [hidden],.business-assistant[hidden]{display:none!important}
+.assistant-launcher{border:0;border-radius:30px;background:#244c3d;color:white;padding:14px 23px;box-shadow:0 5px 22px #244c3d35;font:inherit;font-weight:600;cursor:pointer;float:right}
+#business-assistant-panel{width:min(430px,calc(100vw - 32px));height:min(660px,calc(100dvh - 110px));display:flex;flex-direction:column;background:#fafbf7;border:1px solid #d8dfd3;border-radius:18px;box-shadow:0 16px 64px #183d3230;margin-bottom:12px;overflow:hidden}
+#business-assistant-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;border-bottom:1px solid #d8dfd3}
+#business-assistant-panel h2{font-size:18px;margin:0 0 4px}
+#business-assistant-panel small{display:block;font-size:11px;color:#617367;line-height:1.6}
+#business-assistant-panel button{font:inherit;cursor:pointer}
+#business-assistant-panel header button{background:transparent;border:1px solid #d8dfd3;border-radius:8px;padding:7px 10px;font-size:12px}
+.assistant-transcript{flex:1;min-height:0;overflow:auto;padding:16px;overscroll-behavior:contain}
+.assistant-message{background:#edf1e8;padding:12px;border-radius:12px;margin:0 16px 12px 0;overflow-wrap:anywhere}
+.assistant-message.user{background:#244c3d;color:white;margin:0 0 12px 28px}
+.assistant-message strong{font-size:11px}.assistant-message p{font-size:13px;line-height:1.6;margin:5px 0}.assistant-message h3{font-size:12px;margin:14px 0 6px}
+.assistant-message .assistant-record{border-top:1px solid #d8dfd3;padding:7px 0;margin:0;font-size:12px}.assistant-message a{font-size:12px;color:#244c3d;display:inline-block;margin:8px 0}
+.assistant-suggestions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.assistant-suggestions button{border:1px solid #ced8c7;border-radius:10px;padding:9px 11px;background:white;text-align:left;font-size:12px}
+#business-assistant-panel form{padding:14px;display:grid;grid-template-columns:1fr auto;gap:8px;border-top:1px solid #d8dfd3;background:white}
+#business-assistant-panel label{grid-column:1/-1;font-size:12px;font-weight:600}
+#business-assistant-panel input{min-width:0;border:1px solid #ced8c7;border-radius:8px;padding:11px;font:inherit;font-size:13px}
+#business-assistant-panel form button{border:0;border-radius:8px;background:#244c3d;color:white;padding:10px 16px}#business-assistant-panel button:disabled{opacity:.5;cursor:wait}
+#business-assistant-panel :focus-visible,.assistant-launcher:focus-visible{outline:3px solid #89ab70;outline-offset:3px}
+.assistant-footnote{padding:0 14px 12px;margin:0;background:white;font-size:10px;color:#617367;line-height:1.5}
+@media(max-width:600px){.business-assistant{right:16px;bottom:16px}.assistant-launcher{padding:12px 18px}#business-assistant-panel{height:min(620px,calc(100dvh - 100px))}#business-assistant-panel input{font-size:16px}}
