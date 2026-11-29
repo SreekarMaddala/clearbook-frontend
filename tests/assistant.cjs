@@ -17,8 +17,8 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('.business-assistant').count(),0);
     await page.evaluate(()=>{
       window.calls=0;
-      window.ClearbookAssistant.sync({enabled:true,workspace:'org-1',request:async question=>{
-        window.calls++;window.lastQuestion=question;
+      window.ClearbookAssistant.sync({enabled:true,workspace:'org-1',request:async (question,history)=>{
+        window.calls++;window.lastQuestion=question;window.lastHistory=history;
         return {answer:'Expenses: INR 123.45 across 1 matching transaction(s).',period:'All recorded dates',count:1,
           records:[{id:'record-1',date:'2026-11-29',name:'<img src=x onerror="window.injected=true">',category:'Fuel',amount_paise:12345}],breakdown:[],generated_at:'2026-11-29T10:00:00Z'};
       }});
@@ -30,6 +30,18 @@ const {chromium}=require('playwright');
     assert.equal(await page.evaluate(()=>window.lastQuestion),'Show expenses');
     assert.equal(await page.locator('.assistant-transcript img').count(),0,'Names render as text, never HTML.');
     assert.ok((await page.locator('.assistant-record').textContent()).includes('<img'));
+    assert.equal(await page.evaluate(()=>window.lastHistory.length),0);
+    await page.getByLabel('Your business question',{exact:true}).fill('And October?');
+    await page.getByRole('button',{name:'Ask',exact:true}).click();
+    await page.waitForFunction(()=>window.lastQuestion==='And October?');
+    assert.equal(await page.evaluate(()=>window.lastHistory.length),2);
+    assert.equal(await page.evaluate(()=>window.lastHistory[0].text),'Show expenses');
+    await page.getByRole('button',{name:'New chat',exact:true}).click();
+    assert.equal(await page.locator('.assistant-message.user').count(),0);
+    await page.getByLabel('Your business question',{exact:true}).fill('Show expenses');
+    await page.getByRole('button',{name:'Ask',exact:true}).click();
+    await page.waitForFunction(()=>window.calls===3);
+    assert.equal(await page.evaluate(()=>window.lastHistory.length),0);
     await page.getByLabel('Your business question',{exact:true}).press('Escape');
     assert.equal(await page.locator('#business-assistant-panel').isVisible(),false);
     assert.equal(await page.locator('.assistant-launcher').getAttribute('aria-expanded'),'false');
@@ -53,6 +65,6 @@ const {chromium}=require('playwright');
     await page.evaluate(()=>window.ClearbookAssistant.sync({enabled:false,workspace:'provider',request:()=>{throw Error('Provider cannot ask');}}));
     assert.equal(await page.locator('.business-assistant').isVisible(),false);
     assert.deepEqual(errors,[]);
-    console.log('PASS: business assistant questions, escaped records, mobile layout, keyboard close, workspace reset, sign-out and stale-response isolation.');
+    console.log('PASS: business assistant questions, follow-up history, New chat, escaped records, mobile layout, keyboard close, workspace reset, sign-out and stale-response isolation.');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

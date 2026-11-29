@@ -1,6 +1,6 @@
 'use strict';
 window.ClearbookAssistant = (() => {
-  let root, panel, transcript, input, send, launcher, sessionKey=null, requestGeneration=0;
+  let root, panel, transcript, input, send, launcher, sessionKey=null, requestGeneration=0, history=[];
   const examples=['How much did we spend this month?','How much did we spend on labour this month?','How much do we owe each creditor?','Spending by category this month'];
   const money=paise=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(paise/100);
   function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
@@ -12,9 +12,10 @@ window.ClearbookAssistant = (() => {
   function close(){panel.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.focus();}
   function reset(){
     ++requestGeneration;
+    history=[];
     if(!root)return;
     transcript.replaceChildren();input.value='';send.disabled=false;input.disabled=false;
-    message('Ask about your organization’s spending, client receipts, repayments, or current creditor dues. Ask each question with its name and period. Answers exclude reversed transactions.');
+    message('Ask about spending, client receipts, repayments, or creditor dues. You can compare periods and ask follow-up questions. Answers exclude reversed transactions.');
     const suggestions=node('div',undefined,'assistant-suggestions');
     for(const question of examples){const button=node('button',question);button.type='button';button.addEventListener('click',()=>{input.value=question;submit();});suggestions.append(button);}
     transcript.append(suggestions);
@@ -25,13 +26,14 @@ window.ClearbookAssistant = (() => {
     launcher=node('button','Ask Clearbook','assistant-launcher');launcher.type='button';launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','business-assistant-panel');
     panel=node('section');panel.id='business-assistant-panel';panel.hidden=true;panel.setAttribute('aria-labelledby','business-assistant-title');
     const header=node('header');const title=node('div');const heading=node('h2','Ask Clearbook');heading.id='business-assistant-title';title.append(heading,node('small','Answers from your business records'));
-    const dismiss=node('button','Close');dismiss.type='button';dismiss.addEventListener('click',close);header.append(title,dismiss);
+    const controls=node('div');const fresh=node('button','New chat');fresh.type='button';fresh.addEventListener('click',()=>{reset();panel.hidden=false;launcher.setAttribute('aria-expanded','true');input.focus();});
+    const dismiss=node('button','Close');dismiss.type='button';dismiss.addEventListener('click',close);controls.append(fresh,dismiss);header.append(title,controls);
     transcript=node('div',undefined,'assistant-transcript');transcript.setAttribute('role','log');transcript.setAttribute('aria-label','Questions and answers');transcript.setAttribute('aria-live','polite');
     const form=node('form');const label=node('label','Your business question');label.htmlFor='business-question';
-    input=node('input');input.id='business-question';input.name='question';input.maxLength=500;input.required=true;input.autocomplete='off';input.placeholder='e.g. Show payments to Raju in November 2026';
+    input=node('input');input.id='business-question';input.name='question';input.maxLength=1000;input.required=true;input.autocomplete='off';input.placeholder='e.g. Why did spending increase this month?';
     send=node('button','Ask');send.type='submit';form.append(label,input,send);
     form.addEventListener('submit',event=>{event.preventDefault();submit();});
-    const foot=node('p','Supports common business questions. Each question is independent. Read-only access to your organization’s records.','assistant-footnote');
+    const foot=node('p','AI answers may contain mistakes. Check the source records. Read-only access; relevant questions and data are sent to Amazon Bedrock.','assistant-footnote');
     panel.append(header,transcript,form,foot);root.append(panel,launcher);document.body.append(root);
     launcher.addEventListener('click',()=>{if(panel.hidden){panel.hidden=false;launcher.setAttribute('aria-expanded','true');input.focus();}else close();});
     root.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){event.preventDefault();close();}});
@@ -44,13 +46,16 @@ window.ClearbookAssistant = (() => {
     message(question,'user');input.value='';send.disabled=true;input.disabled=true;
     const pending=message('Checking your records…');
     try{
-      const result=await window.ClearbookAssistant.request(question);
+      const result=await window.ClearbookAssistant.request(question,history.map(item=>({...item})));
       if(generation!==requestGeneration)return;
       pending.remove();const bubble=message(result.answer);
+      history.push({role:'user',text:question},{role:'assistant',text:result.answer.slice(0,4000)});
+      history=history.slice(-8);
+      for(const scope of result.scopes||[])bubble.append(node('small',(scope.period||'All recorded dates')+(scope.total?' · '+scope.total:'')+(scope.count!==undefined?' · '+scope.count+' records':'')));
       if(result.period)bubble.append(node('small',result.period+' · Reversed entries excluded'));
       for(const item of result.breakdown||[])bubble.append(node('p',item.name+' — '+money(item.amount_paise),'assistant-record'));
       if(result.records?.length){
-        bubble.append(node('h3','Matching records'+(result.count>10?' (latest 10 of '+result.count+')':'')));
+        bubble.append(node('h3',result.mode==='bedrock'?'Source records (sample from the lookups)':('Matching records'+(result.count>10?' (latest 10 of '+result.count+')':''))));
         for(const record of result.records){const row=node('p',record.date+' · '+record.name+' · '+record.category+' · '+money(record.amount_paise),'assistant-record');row.append(node('small','Record '+record.id));bubble.append(row);}
         const link=node('a','Open transaction ledger');link.href='#transactions';link.addEventListener('click',close);bubble.append(link);
       }

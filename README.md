@@ -2,12 +2,14 @@
 
 ## Business data assistant
 
-Customer workspaces now include an **Ask Clearbook** panel for common questions
-about spending, client receipts, repayments and current creditor dues. Answers
-show their date range and up to ten matching records. This first version uses a
-bounded question interpreter, requires no AI API key, and asks for clarification
-for unsupported requests. Each question is independent. Conversation state clears
-on logout or workspace changes. Provider accounts do not see this panel.
+Customer workspaces include an **Ask Clearbook** panel backed by Amazon Bedrock
+for natural questions and follow-ups about spending, client receipts, comparisons,
+repayments and creditor dues. Server tools calculate amounts and supply source
+records; AI explanations can still contain mistakes. Relevant questions, recent
+history and lookup results are sent to Bedrock by the backend. Tokens stay on
+the backend. New chat, logout and workspace changes clear the in-memory history.
+Provider accounts do not see the panel. Configure the backend with the masked
+`python scripts/start-ai-local.py` setup command before trying AI questions.
 
 Deploy the backend's new `POST /api/assistant` route before this frontend. See
 [the backend assistant contract](../clearbook-backend/ASSISTANT.md) for supported

@@ -7,6 +7,8 @@
 #business-assistant-panel small{display:block;font-size:11px;color:#617367;line-height:1.6}
 #business-assistant-panel button{font:inherit;cursor:pointer}
 #business-assistant-panel header button{background:transparent;border:1px solid #d8dfd3;border-radius:8px;padding:7px 10px;font-size:12px}
+#business-assistant-panel header>div:last-child{display:flex;gap:5px;flex-shrink:0}
+.assistant-message p{white-space:pre-wrap}
 .assistant-transcript{flex:1;min-height:0;overflow:auto;padding:16px;overscroll-behavior:contain}
 .assistant-message{background:#edf1e8;padding:12px;border-radius:12px;margin:0 16px 12px 0;overflow-wrap:anywhere}
 .assistant-message.user{background:#244c3d;color:white;margin:0 0 12px 28px}
