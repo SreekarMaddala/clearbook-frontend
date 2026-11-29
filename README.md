@@ -2,18 +2,21 @@
 
 ## Business data assistant
 
-Customer workspaces include an **Ask Clearbook** panel backed by Amazon Bedrock
+Customer workspaces include an **Ask Clearbook** panel supporting Amazon Bedrock or Gemini
 for natural questions and follow-ups about spending, client receipts, comparisons,
 repayments and creditor dues. Server tools calculate amounts and supply source
 records; AI explanations can still contain mistakes. Relevant questions, recent
-history and lookup results are sent to Bedrock by the backend. Tokens stay on
+history and lookup results are sent to the configured AI provider by the backend. Keys stay on
 the backend. New chat, logout and workspace changes clear the in-memory history.
 Provider accounts do not see the panel. Configure the backend with the masked
 `python scripts/start-ai-local.py` setup command before trying AI questions.
+For Gemini, use the backend's masked `python scripts/setup-gemini.py` command;
+production credentials can be stored using `--store-in-aws`. See the backend
+assistant contract for provider deployment parameters. Gemini is now the live backend provider, with its key referenced through Secrets Manager.
 
 Deploy the backend's new `POST /api/assistant` route before this frontend. See
 [the backend assistant contract](../clearbook-backend/ASSISTANT.md) for supported
-questions, accounting rules and limits. Changes are local and not deployed.
+questions, accounting rules and limits. The backend provider switch is deployed.
 Run `npm run test:assistant` for browser checks of mobile layout, question submission,
 safe record rendering and session isolation.
 

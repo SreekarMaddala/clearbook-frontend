@@ -93,3 +93,13 @@ body.account-loading main{padding:0}
 .multi-filter-options p{padding:8px;color:var(--muted)}
 .filter-help{flex-basis:100%;font-size:11px;color:var(--muted);padding-top:4px}
 @media(max-width:600px){.multi-filter{flex:1 1 140px}.multi-filter-options{min-width:200px}}
+
+/* Account details */
+button.profile{width:calc(100% + 44px);background:transparent;text-align:left;color:inherit;border-radius:0}
+button.profile:hover{background:#f4f6f1}
+.profile-description{font-size:13px;color:#687769;line-height:1.6}
+.profile-details{margin:0}
+.profile-details>div{padding:14px 0;border-bottom:1px solid var(--line)}
+.profile-details dt{font-size:11px;color:#687769;margin-bottom:6px}
+.profile-details dd{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.signed-out #my-profile{display:none}

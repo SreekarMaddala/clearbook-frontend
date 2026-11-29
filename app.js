@@ -403,6 +403,19 @@ function openCategoryForm(){
  detailDialog.showModal();
 }
 function validateTransaction(t){if(!Number.isFinite(t.amount)||t.amount<=0)return 'Enter a valid positive amount.';if(!t.location?.trim())return 'Enter a location for this transaction.';return null;}
+function openMyProfile(){
+ if(window.ClearbookAuth?.enabled&&(!window.ClearbookAuth.isSignedIn()||!workspaceSession))return;
+ const name=workspaceSession?.name||'Local user';
+ const details=[
+  ['Account',name],
+  ['Email',/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name)?name:'Not provided'],
+  ['Role',isProvider()?'Software provider':workspaceSession?'Organization user':'Local user'],
+  ['Workspace',isProvider()?'Provider console':workspaceSession?.workspace?.name||'Local workspace'],
+  ['Access',isProvider()?'Manage organizations and users':workspaceSession?'Organization workspace':'Local development'],
+ ];
+ detailDialog.innerHTML=`<div class="modal-head"><h2 id="detail-title">My profile</h2><button type="button" class="close-button" data-action="close-detail" aria-label="Close my profile">&times;</button></div><div class="form-body"><p class="profile-description">Your account and workspace details.</p><dl class="profile-details">${details.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl><div class="form-actions"><button type="button" class="button primary" data-action="close-detail">Done</button></div></div>`;
+ detailDialog.showModal();
+}
 document.addEventListener('click', async event=>{
  if(event.target.id==='search'){showSearchSuggestions();return;}
  if(!event.target.closest('.transaction-search'))closeSearchSuggestions();
@@ -411,6 +424,7 @@ document.addEventListener('click', async event=>{
   if(page==='analytics'&&!isProvider()&&analytics?.handleClick(target))return;
   if(target.dataset.searchName!==undefined){selectSearchName(target.dataset.searchName);return;}
   const action=target.dataset.action;
+  if(action==='my-profile'){openMyProfile();return;}
   if(action==='sign-in'){await window.ClearbookAuth.login();return;}
   if(action==='sign-out'){await window.ClearbookAuth.logout();return;}
   if(action==='refresh')await refreshData(true);
