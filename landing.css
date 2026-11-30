@@ -14,3 +14,22 @@
 .lp-scroll-ready .lp-demo{transform:perspective(1200px) rotateY(calc(-4deg + var(--lp-demo-turn,0deg))) rotateX(calc(3deg + var(--lp-depth-x,0deg))) translate3d(0,var(--lp-depth-y,0px),0)}
 .lp-scroll-ready .lp-access-orb{transform:perspective(800px) translate3d(0,var(--lp-object-rise,0px),0) rotateY(calc(35deg + var(--lp-object-turn,0deg)))}
 @media(max-width:760px){.lp-scroll-ready .lp-object{transform:translate3d(0,var(--lp-object-rise,0px),0) scale(.68) rotateY(var(--lp-object-turn,0deg))}.lp-scroll-ready .lp-object-bars{transform:translate3d(0,var(--lp-object-rise,0px),0) scale(.68) rotateY(var(--lp-object-turn,0deg)) rotateZ(-10deg)}.lp-scroll-ready .lp-demo{transform:perspective(1200px) rotateY(var(--lp-demo-turn,0deg)) translate3d(0,var(--lp-depth-y,0px),0)}}
+
+/* Customer brands and their experience with Clearbook. */
+.lp-customers{border-top:1px solid #e1e7db;background:#f3f6ee}
+.lp-customer-intro h2{font:500 clamp(36px,4vw,58px)/1.12 Manrope,sans-serif;letter-spacing:-2px;margin:22px 0}
+.lp-customer-intro h2 span{color:#7b936c}
+.lp-customer-intro p{font-size:16px;line-height:1.8;color:#6b7c64;max-width:480px}
+.lp-customer-logos{display:flex;align-items:center;gap:70px;flex-wrap:wrap;padding:24px 0 42px}
+.lp-customer-logo{display:flex;align-items:center;gap:13px;min-height:110px;color:#244c3d}
+.lp-customer-logo svg{width:66px;height:66px;stroke:currentColor;stroke-width:2.5;fill:none}
+.lp-customer-logo strong{display:block;font:800 32px Manrope,sans-serif;letter-spacing:-1px}
+.lp-customer-logo div>span{display:block;font-size:14px;font-weight:700;letter-spacing:2px}
+.lp-customer-infra{width:190px;height:160px;min-height:0;justify-content:center}
+.lp-customer-infra img{width:190px;height:190px;object-fit:contain}
+.lp-customer-review{display:grid;grid-template-columns:64px 1fr;gap:24px;margin:0;padding:42px;background:#fff;border:1px solid #e1e7db;border-radius:20px}
+.lp-review-mark{font:100px/1 Georgia,serif;color:#99b486}
+.lp-customer-review blockquote{font:500 clamp(22px,2.5vw,34px)/1.55 Manrope,sans-serif;letter-spacing:-.6px;margin:22px 0 28px;color:#244c3d;max-width:950px}
+.lp-customer-review figcaption{display:grid;gap:6px;font-size:16px}
+.lp-customer-review figcaption span{font-size:14px;color:#78866f}
+@media(max-width:760px){.lp-customer-logos{gap:20px;justify-content:space-between;padding-bottom:25px}.lp-customer-logo{gap:7px}.lp-customer-logo svg{width:45px;height:55px}.lp-customer-logo strong{font-size:25px}.lp-customer-logo div>span{font-size:10px;letter-spacing:1px}.lp-customer-infra{width:140px;height:130px}.lp-customer-infra img{width:140px;height:140px}.lp-customer-review{grid-template-columns:1fr;gap:0;padding:25px}.lp-review-mark{height:45px;font-size:75px}.lp-customer-review blockquote{font-size:22px}.lp-customer-intro h2{letter-spacing:-1.4px}}
