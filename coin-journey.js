@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {createCoinScenes} from './coin-scenes.js';
 import {createCoinStage} from './coin-stage.js';
+import {createTeamStage} from './team-stage.js';
 
 // Reparent the actual fragment mesh; the worksite and camera never follow it.
 export function mountCoinJourney({coin,container,camera,world}){
@@ -26,7 +27,8 @@ export function mountCoinJourney({coin,container,camera,world}){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(64,64,0,64,64,64);gradient.addColorStop(0,'rgba(74,55,9,.3)');gradient.addColorStop(1,'rgba(74,55,9,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
   const texture=new THREE.CanvasTexture(canvas);resources.push(texture);const shadowMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:.5,depthWrite:false});materials.push(shadowMaterial);const plane=new THREE.PlaneGeometry(1,1);resources.push(plane);shadow=new THREE.Mesh(plane,shadowMaterial);shadow.position.z=-30;scene.add(shadow);
   const starGeometry=new THREE.OctahedronGeometry(1);resources.push(starGeometry);stars=Array.from({length:9},(_,i)=>{const material=new THREE.MeshBasicMaterial({color:0xd7b76c,transparent:true,opacity:(1-i/10)*.55,depthWrite:false});materials.push(material);const star=new THREE.Mesh(starGeometry,material);scene.add(star);return star;});
-  for(const name of ['platform','people'])stages.set(name,createCoinStage(scene));
+  stages.set('platform',createCoinStage(scene));
+  stages.set('people',createTeamStage(scene));
   models=createCoinScenes(scene,page);resize();return true;
  }
  function resize(){if(!renderer)return;renderer.setSize(innerWidth,innerHeight,false);view.left=-innerWidth/2;view.right=innerWidth/2;view.top=innerHeight/2;view.bottom=-innerHeight/2;view.updateProjectionMatrix();}
