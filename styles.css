@@ -112,3 +112,24 @@ button.profile:hover{background:#f4f6f1}
 .profile-details dt{font-size:11px;color:#687769;margin-bottom:6px}
 .profile-details dd{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .signed-out #my-profile{display:none}
+
+/* Keep workspace links reachable independently of account controls. */
+.sidebar{overflow:hidden}
+.sidebar>.brand,.sidebar>.workspace,.sidebar>.nav-label,.sidebar-bottom{flex-shrink:0}
+#navigation{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;overscroll-behavior:contain;padding-bottom:4px}
+#navigation a{min-height:38px}
+#account-navigation{flex:0 0 auto;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+#account-navigation:empty{display:none}
+.sidebar-bottom{padding-top:12px}
+@media(max-height:1000px){.sidebar .help-card{display:none}}
+@media(max-height:850px) and (min-width:1001px){
+ .sidebar{padding-top:24px}
+ .workspace{margin-block:20px}
+ #navigation{gap:4px}
+ #navigation a{padding-block:9px;min-height:36px}
+ .profile{padding-block:14px}
+}
+@media(max-width:1000px){
+ #account-navigation{margin-top:10px;padding-top:10px}
+ #navigation{margin-top:24px}
+}

@@ -73,6 +73,29 @@ const {chromium}=require('playwright');
   assert.ok(await page.getByRole('heading',{name:'Subscription',exact:true}).isVisible());
   assert.equal(ledgerReads,0,'Subscription page must not fetch ledger records');
   assert.equal(await page.getByRole('button',{name:'Manage subscription'}).count(),0);
+  assert.equal(await page.locator('#navigation a').first().innerText(),'Overview');
+  assert.equal(await page.locator('#navigation a[href="#subscription"]').count(),0);
+  for(const [width,height] of [[1360,696],[1701,872],[1280,720],[1024,600],[390,667],[844,390]]){
+   await page.setViewportSize({width,height});
+   await page.locator('#navigation').evaluate(node=>node.scrollTop=0);
+   const accounts=page.locator('#navigation a[href="#accounts"]');
+   if(width===1360){
+    const fullyVisible=await accounts.evaluate(node=>{const a=node.getBoundingClientRect(),nav=node.parentElement.getBoundingClientRect();return a.top>=nav.top&&a.bottom<=nav.bottom+1;});
+    assert.ok(fullyVisible,'Accounts should fit at the screenshot viewport without scrolling');
+   }
+   await accounts.scrollIntoViewIfNeeded();
+   const positions=await page.evaluate(()=>({
+    accounts:document.querySelector('#navigation a[href="#accounts"]').getBoundingClientRect().toJSON(),
+    nav:document.querySelector('#navigation').getBoundingClientRect().toJSON(),
+    subscription:document.querySelector('#account-navigation a').getBoundingClientRect().toJSON(),
+    height:innerHeight,
+   }));
+   assert.ok(positions.accounts.top>=positions.nav.top-1&&positions.accounts.bottom<=positions.nav.bottom+1,`Accounts reachable at ${width}x${height}`);
+   assert.ok(positions.nav.bottom<=positions.subscription.top,`Separate subscription control at ${width}x${height}`);
+   assert.ok(positions.subscription.bottom<=positions.height,`Subscription remains on screen at ${width}x${height}`);
+   if(width===1360||width===390)await page.screenshot({path:path.join(out,`navigation-${width}.png`)});
+  }
+  await page.setViewportSize({width:1440,height:1000});
   sub={...sub,status:'expired',can_write:false,can_read:true,days_remaining:0};
   await open();
   assert.ok(await page.getByRole('button',{name:'Add transaction',exact:true}).isDisabled());
