@@ -210,7 +210,7 @@
     const rangeLabel = r => `${labelDate(r.from)} – ${labelDate(r.to)}`;
 
     function header() {
-      return `<header class="an-header"><div><div class="eyebrow">ANALYTICS / YOUR BUSINESS IN FOCUS</div><h1>See the story behind the numbers<span>.</span></h1><p>Follow your money. Understand your costs. Make your next move with clarity.</p></div><div class="an-header-actions">${action('customize','⚙ <span>Customize</span>',`aria-expanded="${settings.customize}" aria-controls="an-customize"`)}${action('export','↓ <span>Export report</span>') }</div></header>`;
+      return `<header class="an-header"><div><h1>Analytics</h1></div><div class="an-header-actions">${action('customize','⚙ <span>Customize</span>',`aria-expanded="${settings.customize}" aria-controls="an-customize"`)}${action('export','↓ <span>Export report</span>') }</div></header>`;
     }
 
     function controls() {
