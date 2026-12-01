@@ -98,7 +98,7 @@ const {chromium}=require('playwright');
   await page.screenshot({path:path.join(out,'mobile.png'),fullPage:true});
   await page.route('**/oauth2/authorize?**',route=>route.abort());
   const requestPromise=page.waitForRequest(r=>r.url().includes('/oauth2/authorize?'));
-  await page.getByRole('button',{name:'Step into Clearbook',exact:false}).click();
+  await page.getByRole('button',{name:'Step into Billtrac',exact:false}).click();
   const url=new URL((await requestPromise).url());
   assert.equal(url.searchParams.get('code_challenge_method'),'S256');
   assert.equal(url.searchParams.get('redirect_uri'),'http://127.0.0.1:5178/');

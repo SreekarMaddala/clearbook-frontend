@@ -6,7 +6,7 @@ window.ClearbookAssistant = (() => {
   function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
   function message(text,role='assistant'){
     const el=node('article',undefined,'assistant-message '+role);
-    el.append(node('strong',role==='user'?'You':'Clearbook'),node('p',text));
+    el.append(node('strong',role==='user'?'You':'Billtrac'),node('p',text));
     transcript.append(el);transcript.scrollTop=transcript.scrollHeight;return el;
   }
   function close(){panel.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.focus();}
@@ -23,9 +23,9 @@ window.ClearbookAssistant = (() => {
   }
   function mount(){
     root=node('aside',undefined,'business-assistant');root.setAttribute('aria-label','Business data assistant');
-    launcher=node('button','Ask Clearbook','assistant-launcher');launcher.type='button';launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','business-assistant-panel');
+    launcher=node('button','Ask Billtrac','assistant-launcher');launcher.type='button';launcher.setAttribute('aria-expanded','false');launcher.setAttribute('aria-controls','business-assistant-panel');
     panel=node('section');panel.id='business-assistant-panel';panel.hidden=true;panel.setAttribute('aria-labelledby','business-assistant-title');
-    const header=node('header');const title=node('div');const heading=node('h2','Ask Clearbook');heading.id='business-assistant-title';title.append(heading,node('small','Answers from your business records'));
+    const header=node('header');const title=node('div');const heading=node('h2','Ask Billtrac');heading.id='business-assistant-title';title.append(heading,node('small','Answers from your business records'));
     const controls=node('div');const fresh=node('button','New chat');fresh.type='button';fresh.addEventListener('click',()=>{reset();panel.hidden=false;launcher.setAttribute('aria-expanded','true');input.focus();});
     const dismiss=node('button','Close');dismiss.type='button';dismiss.addEventListener('click',close);controls.append(fresh,dismiss);header.append(title,controls);
     transcript=node('div',undefined,'assistant-transcript');transcript.setAttribute('role','log');transcript.setAttribute('aria-label','Questions and answers');transcript.setAttribute('aria-live','polite');

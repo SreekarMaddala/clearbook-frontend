@@ -46,4 +46,4 @@ const server = http.createServer((request, response) => {
   response.end(data);
 });
 server.on('error', error => {console.error(error.message);process.exitCode=1;});
-server.listen(port,'127.0.0.1',() => console.log(`Clearbook frontend: http://127.0.0.1:${port} (API proxy: ${backend.origin})`));
+server.listen(port,'127.0.0.1',() => console.log(`Billtrac frontend: http://127.0.0.1:${port} (API proxy: ${backend.origin})`));

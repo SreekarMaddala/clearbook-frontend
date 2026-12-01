@@ -1,7 +1,7 @@
 # Cognito sign-in branding
 
 `cognito.css` and `header.jpg` style the existing Cognito Hosted UI (classic)
-for Clearbook's app client. Credentials, password reset and first-login password
+for Billtrac's app client. Credentials, password reset and first-login password
 setup continue on Cognito. This change leaves the Lite tier and auth flows intact.
 The rendered header uses the same local 3D sculpture as the public landing page.
 

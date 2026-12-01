@@ -1,8 +1,8 @@
-# Clearbook frontend
+# Billtrac frontend
 
 ## Business data assistant
 
-Customer workspaces include an **Ask Clearbook** panel supporting Amazon Bedrock or Gemini
+Customer workspaces include an **Ask Billtrac** panel supporting Amazon Bedrock or Gemini
 for natural questions and follow-ups about spending, client receipts, comparisons,
 repayments and creditor dues. Server tools calculate amounts and supply source
 records; AI explanations can still contain mistakes. Relevant questions, recent
@@ -98,6 +98,12 @@ a recorded salary month. Otherwise, the column is omitted.
 
 The existing Amplify app `d1cy6ym167mgbw` is in **ap-northeast-3 (Osaka)**;
 the API, Cognito and DynamoDB backend remain in **ap-south-2 (Hyderabad)**.
+
+Production custom domains are `https://billtrac.in` and `https://www.billtrac.in`,
+both mapped to Amplify's `main` branch. The backend SAM template includes both
+origins in API CORS and both root URLs in Cognito callback/logout URLs, alongside
+the existing Amplify and localhost URLs. The frontend uses the current origin
+for login callbacks, so custom domains need no separate frontend configuration.
 
 ## Local development
 

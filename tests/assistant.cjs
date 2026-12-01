@@ -8,7 +8,7 @@ const {chromium}=require('playwright');
   try{
     const page=await browser.newPage({viewport:{width:1440,height:1000}});
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
-    await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><h1>Clearbook</h1></body></html>');
+    await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><h1>Billtrac</h1></body></html>');
     await page.addStyleTag({content:fs.readFileSync(path.join(__dirname,'../assistant.css'),'utf8')});
     await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../assistant.js'),'utf8')});
     await page.evaluate(()=>{
@@ -23,7 +23,7 @@ const {chromium}=require('playwright');
           records:[{id:'record-1',date:'2026-11-29',name:'<img src=x onerror="window.injected=true">',category:'Fuel',amount_paise:12345}],breakdown:[],generated_at:'2026-11-29T10:00:00Z'};
       }});
     });
-    await page.getByRole('button',{name:'Ask Clearbook',exact:true}).click();
+    await page.getByRole('button',{name:'Ask Billtrac',exact:true}).click();
     await page.getByLabel('Your business question',{exact:true}).fill('Show expenses');
     await page.getByRole('button',{name:'Ask',exact:true}).click();
     await page.getByText('Expenses: INR 123.45 across 1 matching transaction(s).').waitFor();
@@ -46,14 +46,14 @@ const {chromium}=require('playwright');
     assert.equal(await page.locator('#business-assistant-panel').isVisible(),false);
     assert.equal(await page.locator('.assistant-launcher').getAttribute('aria-expanded'),'false');
     await page.setViewportSize({width:390,height:844});
-    await page.getByRole('button',{name:'Ask Clearbook',exact:true}).click();
+    await page.getByRole('button',{name:'Ask Billtrac',exact:true}).click();
     const box=await page.locator('#business-assistant-panel').boundingBox();
     assert.ok(box.x>=0&&box.x+box.width<=390&&box.y>=0,'Panel fits a phone viewport.');
     const output=path.resolve(__dirname,'../.local/assistant-preview');fs.mkdirSync(output,{recursive:true});
     await page.screenshot({path:path.join(output,'mobile.png')});
     await page.evaluate(()=>window.ClearbookAssistant.sync({enabled:true,workspace:'org-2',request:()=>new Promise(resolve=>window.resolvePending=resolve)}));
     assert.equal(await page.getByText('Expenses: INR 123.45 across 1 matching transaction(s).').count(),0,'Changing workspace clears answers.');
-    await page.getByRole('button',{name:'Ask Clearbook',exact:true}).click();
+    await page.getByRole('button',{name:'Ask Billtrac',exact:true}).click();
     await page.getByLabel('Your business question',{exact:true}).fill('Show expenses');
     await page.getByRole('button',{name:'Ask',exact:true}).click();
     await page.evaluate(()=>{

@@ -34,7 +34,7 @@ export function mountScene(container){
  // A small account label is a local procedural texture, with no remote imagery.
  const label=document.createElement('canvas');label.width=1024;label.height=640;
  const ctx=label.getContext('2d');ctx.fillStyle='#224a32';ctx.fillRect(0,0,1024,640);
- ctx.fillStyle='#c6ecac';ctx.font='bold 64px Arial';ctx.fillText('clearbook.',68,108);
+ ctx.fillStyle='#c6ecac';ctx.font='bold 64px Arial';ctx.fillText('billtrac.',68,108);
  ctx.fillStyle='#97b783';ctx.font='22px Arial';ctx.fillText('A CLEARER PERSPECTIVE',70,155);
  ctx.strokeStyle='#69885a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(70,200);ctx.lineTo(950,200);ctx.stroke();
  ctx.fillStyle='#a9c994';ctx.font='20px Arial';ctx.fillText('EVERY PAYMENT. ONE PICTURE.',70,580);

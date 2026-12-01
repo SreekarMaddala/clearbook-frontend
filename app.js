@@ -571,7 +571,7 @@ document.addEventListener('submit',async event=>{
  }catch(error){toast(error.message);}
  finally{submitting=false;if(submitButton)submitButton.disabled=false;}
 });
-async function exportCSV(){const generation=loadGeneration;toast('Preparing export...');if(!await prepareForm())return;const query=page==='staff'?new URLSearchParams({limit:'200',page:'1',category:SALARY_CATEGORY}):transactionQuery({all:true});const transactions=await allTransactionPages(query,path=>{if(generation!==loadGeneration||window.ClearbookAuth?.enabled&&!window.ClearbookAuth.isSignedIn())throw new Error('Export cancelled because the view changed.');return api(path);});if(generation!==loadGeneration||window.ClearbookAuth?.enabled&&!window.ClearbookAuth.isSignedIn())return;const rows=window.ClearbookAnalytics.omitEmptySalaryMonth([['Date','Type','Client','From account','To account','Payee','Category','Salary month','Location','Mode','Amount (INR)','Status'],...transactions.map(t=>[t.date,t.type==='EXPENSE'?'Debit':t.type,client(t.client_id)?.name,account(t.payer)?.name,account(t.recipient)?.name,payeeName(t),t.category||'',t.salary_month||'',t.location,t.mode,t.amount,reimbursement(t)[1]]),...window.ClearbookAnalytics.exportTotalRows(transactions,12,10)]);const safeCell=value=>{let text=String(value??'');if(/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';};const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(safeCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`clearbook-transactions-${isoToday()}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Transaction export downloaded.');}
+async function exportCSV(){const generation=loadGeneration;toast('Preparing export...');if(!await prepareForm())return;const query=page==='staff'?new URLSearchParams({limit:'200',page:'1',category:SALARY_CATEGORY}):transactionQuery({all:true});const transactions=await allTransactionPages(query,path=>{if(generation!==loadGeneration||window.ClearbookAuth?.enabled&&!window.ClearbookAuth.isSignedIn())throw new Error('Export cancelled because the view changed.');return api(path);});if(generation!==loadGeneration||window.ClearbookAuth?.enabled&&!window.ClearbookAuth.isSignedIn())return;const rows=window.ClearbookAnalytics.omitEmptySalaryMonth([['Date','Type','Client','From account','To account','Payee','Category','Salary month','Location','Mode','Amount (INR)','Status'],...transactions.map(t=>[t.date,t.type==='EXPENSE'?'Debit':t.type,client(t.client_id)?.name,account(t.payer)?.name,account(t.recipient)?.name,payeeName(t),t.category||'',t.salary_month||'',t.location,t.mode,t.amount,reimbursement(t)[1]]),...window.ClearbookAnalytics.exportTotalRows(transactions,12,10)]);const safeCell=value=>{let text=String(value??'');if(/^[=+@\-\t\r]/.test(text))text="'"+text;return '"'+text.replaceAll('"','""')+'"';};const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(safeCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`billtrac-transactions-${isoToday()}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Transaction export downloaded.');}
 let authError='';
 function renderProvider(){
  const userView=page==='users';
@@ -580,7 +580,7 @@ function renderProvider(){
  main.innerHTML=window.ClearbookProvider.render({...providerData,page,loading,error:loadError});
  document.querySelector('.local-badge').textContent=loading?'Refreshing...':'Provider console';
 }
-function accountLoader(){return `<section class="account-loader" role="status" aria-live="polite" aria-label="Loading your account"><div class="loader-brand" aria-hidden="true"><svg class="loader-logo" viewBox="0 0 80 80"><rect class="loader-tile" x="4" y="4" width="72" height="72" rx="22"/><path class="loader-circle" d="M53 27a21 21 0 1 0 0 28"/><path class="loader-check" d="m31 40 10 10 21-28"/></svg></div><strong class="loader-wordmark">clearbook<span>.</span></strong><p>Bringing your workspace into focus...</p><div class="loader-progress" aria-hidden="true"><span></span></div></section>`;}
+function accountLoader(){return `<section class="account-loader" role="status" aria-live="polite" aria-label="Loading your account"><div class="loader-brand" aria-hidden="true"><svg class="loader-logo" viewBox="0 0 80 80"><rect class="loader-tile" x="4" y="4" width="72" height="72" rx="22"/><path class="loader-circle" d="M27 20h16a10 10 0 0 1 0 20H27V20m0 20h18a10 10 0 0 1 0 20H27V40"/><path class="loader-check" d="m31 40 10 10 21-28"/></svg></div><strong class="loader-wordmark">billtrac<span>.</span></strong><p>Bringing your workspace into focus...</p><div class="loader-progress" aria-hidden="true"><span></span></div></section>`;}
 function renderAuth(){
  const auth=window.ClearbookAuth;
  document.body?.classList.toggle('account-loading',Boolean(auth?.enabled&&auth.isSignedIn()&&!workspaceSession&&!loadError));
@@ -589,20 +589,20 @@ function renderAuth(){
  document.body.classList.toggle('signed-out',!signed);
  if(!signed){
   if(window.ClearbookLanding){main.innerHTML=window.ClearbookLanding.render(authError);window.ClearbookLanding.mount(main);}
-  else main.innerHTML=`<section class="auth-card"><div class="eyebrow">CLEARBOOK WORKSPACE</div><h1>Your accounts. In one place.</h1><p>Sign in to manage your business debits, vendors and paybacks.</p>${authError?`<p class="auth-error" role="alert">${esc(authError)}</p>`:''}<button class="button primary" data-action="sign-in">Sign in securely ${icon('arrow')}</button><small>Access is limited to your workspace members.</small></section>`;
+  else main.innerHTML=`<section class="auth-card"><div class="eyebrow">BILLTRAC WORKSPACE</div><h1>Your accounts. In one place.</h1><p>Sign in to manage your business debits, vendors and paybacks.</p>${authError?`<p class="auth-error" role="alert">${esc(authError)}</p>`:''}<button class="button primary" data-action="sign-in">Sign in securely ${icon('arrow')}</button><small>Access is limited to your workspace members.</small></section>`;
   document.querySelector('#navigation').innerHTML='';
   document.querySelector('.local-badge').textContent='Sign-in required';
   return true;
  }
  window.ClearbookLanding?.destroy();
  if(!workspaceSession){
-  main.innerHTML=loadError?`<section class="auth-card"><div class="eyebrow">CLEARBOOK</div><h1>Account access unavailable</h1><p role="alert">${esc(loadError)}</p><button class="button" data-action="refresh">Retry</button><button class="button" data-action="sign-out">Sign out</button></section>`:accountLoader();
+  main.innerHTML=loadError?`<section class="auth-card"><div class="eyebrow">BILLTRAC</div><h1>Account access unavailable</h1><p role="alert">${esc(loadError)}</p><button class="button" data-action="refresh">Retry</button><button class="button" data-action="sign-out">Sign out</button></section>`:accountLoader();
   document.querySelector('#navigation').innerHTML='';
   return true;
  }
  const user={name:workspaceSession.name,role:isProvider()?'Software provider':'Organization user'};
  const workspace=document.querySelector('.workspace');
- if(workspace)workspace.innerHTML=`<span class="workspace-avatar">${isProvider()?'CB':esc(initials(workspaceSession.workspace.name))}</span><div><strong>${esc(isProvider()?'Clearbook':workspaceSession.workspace.name)}</strong><small>${isProvider()?'Provider console':'Customer workspace'}</small></div>`;
+ if(workspace)workspace.innerHTML=`<span class="workspace-avatar">${isProvider()?'BT':esc(initials(workspaceSession.workspace.name))}</span><div><strong>${esc(isProvider()?'Billtrac':workspaceSession.workspace.name)}</strong><small>${isProvider()?'Provider console':'Customer workspace'}</small></div>`;
  const avatar=document.querySelector('.top-avatar');if(avatar&&user){avatar.textContent=initials(user.name);avatar.setAttribute('aria-label',user.name);}
  const profile=document.querySelector('.profile');
  if(profile&&user)profile.innerHTML=`<span class="profile-avatar">${esc(initials(user.name))}</span><div><strong>${esc(user.name)}</strong><small>${esc(user.role)}</small></div>`;

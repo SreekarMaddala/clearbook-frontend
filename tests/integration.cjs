@@ -29,7 +29,7 @@ const {spawn} = require('node:child_process');
   try {
     await new Promise((resolve,reject) => {
       const timer=setTimeout(()=>reject(new Error('Test server did not start: '+serverError)),10000);
-      server.stdout.on('data', chunk => {if(chunk.toString().includes('Clearbook API:')){clearTimeout(timer);resolve();}});
+      server.stdout.on('data', chunk => {if(chunk.toString().includes('Billtrac API:')){clearTimeout(timer);resolve();}});
       server.on('exit', code=>{clearTimeout(timer);reject(new Error(`Test server exited ${code}: ${serverError}`));});
     });
     await frontendReady;

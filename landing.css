@@ -15,7 +15,7 @@
 .lp-scroll-ready .lp-access-orb{transform:perspective(800px) translate3d(0,var(--lp-object-rise,0px),0) rotateY(calc(35deg + var(--lp-object-turn,0deg)))}
 @media(max-width:760px){.lp-scroll-ready .lp-object{transform:translate3d(0,var(--lp-object-rise,0px),0) scale(.68) rotateY(var(--lp-object-turn,0deg))}.lp-scroll-ready .lp-object-bars{transform:translate3d(0,var(--lp-object-rise,0px),0) scale(.68) rotateY(var(--lp-object-turn,0deg)) rotateZ(-10deg)}.lp-scroll-ready .lp-demo{transform:perspective(1200px) rotateY(var(--lp-demo-turn,0deg)) translate3d(0,var(--lp-depth-y,0px),0)}}
 
-/* Customer brands and their experience with Clearbook. */
+/* Customer brands and their experience with Billtrac. */
 .lp-customers{border-top:1px solid #e1e7db;background:#f3f6ee}
 .lp-customer-intro h2{font:500 clamp(36px,4vw,58px)/1.12 Manrope,sans-serif;letter-spacing:-2px;margin:22px 0}
 .lp-customer-intro h2 span{color:#7b936c}

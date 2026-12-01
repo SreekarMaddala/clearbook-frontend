@@ -350,7 +350,7 @@
       if (report.error) {context.notify(report.error);return;}
       const url=URL.createObjectURL(new Blob([csv(rows)],{type:'text/csv;charset=utf-8;'}));
       const a=document.createElement('a');
-      a.href=url;a.download=`clearbook-analytics-${kind}-${report.range.from}-to-${report.range.to}.csv`;a.click();
+      a.href=url;a.download=`billtrac-analytics-${kind}-${report.range.from}-to-${report.range.to}.csv`;a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
       context.notify('Analytics export downloaded.');
     }
