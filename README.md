@@ -27,7 +27,7 @@ renew monthly/yearly terms, extend expiry, suspend/resume access, and review cha
 history. Changes require a reason and reject stale versions. Plan/status/expiry
 and active/expiring/expired subscription totals appear in the provider console.
 
-Organization users see a subscription badge and **Subscription** page with their
+Organization users see their subscription badge on the **Subscription** page with their
 plan, dates, days remaining, grace period, and access level. Expired subscriptions
 retain viewing/export access; edits and AI questions are disabled. Suspended
 subscriptions show subscription details without fetching ledger data. Users
