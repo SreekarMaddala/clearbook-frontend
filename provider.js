@@ -18,9 +18,9 @@ window.ClearbookProvider = (() => {
           const org = customers.find(item => item.id === user.customer_id);
           return `<tr><td>${escape(user.email)}</td><td>${escape(org?.name || 'Unknown organization')}</td><td>${user.enabled ? 'Enabled' : 'Disabled'}</td><td>${statusButton('users', user)}</td></tr>`;
         }).join('')}</tbody>`
-      : `<thead><tr><th>ORGANIZATION</th><th>USERS</th><th>ACCESS</th><th></th></tr></thead><tbody>${customers.map(org => {
+      : `<thead><tr><th>ORGANIZATION</th><th>USERS</th><th>SUBSCRIPTION</th><th>ACCESS</th><th></th></tr></thead><tbody>${customers.map(org => {
           const count = usersIn(users, org.id).length;
-          return `<tr><td><strong>${escape(org.name)}</strong></td><td>${count} / 2</td><td>${org.enabled ? 'Enabled' : 'Disabled'}</td><td>${statusButton('customers', org)}</td></tr>`;
+          return `<tr><td><strong>${escape(org.name)}</strong></td><td>${count} / 2</td><td class="subscription-summary">${window.BilltracSubscriptions?.badge(org.subscription)||'Unassigned'}<small>${escape(org.subscription?.plan||'No plan')} &middot; ${escape(org.subscription?.ends_on||'No expiry')}</small><small>${org.subscription?.days_remaining??0} days remaining</small><button class="button" data-subscription-org="${escape(org.id)}" ${loading?'disabled':''}>Manage subscription</button></td><td>${org.enabled ? 'Enabled' : 'Disabled'}</td><td>${statusButton('customers', org)}</td></tr>`;
         }).join('')}</tbody>`;
     const count = userView ? users.length : customers.length;
     const addAction = userView ? 'new-customer-user' : 'new-customer';
@@ -29,7 +29,7 @@ window.ClearbookProvider = (() => {
     return `<div class="page-heading"><div><div class="eyebrow">SOFTWARE PROVIDER</div><h1>${userView ? 'Organization users' : 'Organizations'}</h1><p class="page-description">Onboard organizations and manage their workspace access.</p></div><div class="heading-actions"><button class="button" data-action="refresh" ${loading ? 'disabled' : ''}>${loading ? 'Refreshing...' : 'Refresh'}</button><button class="button primary" data-action="${addAction}" ${addDisabled ? 'disabled title="Every enabled organization already has two users"' : ''}>${addLabel}</button></div></div>
       ${error ? `<div class="connection-banner error" role="alert">${escape(error)}</div>` : ''}
       <div class="provider-metrics"><section class="panel"><small>Organizations</small><strong>${customers.length}</strong></section><section class="panel"><small>Enabled organizations</small><strong>${customers.filter(org => org.enabled).length}</strong></section><section class="panel"><small>Organization users</small><strong>${users.length}</strong></section></div>
-      <section class="panel"><div class="panel-heading"><h2>${userView ? 'User access (maximum two per organization)' : 'Organization workspaces'}</h2></div><div class="table-scroll"><table>${content}</table></div>${count ? '' : `<div class="empty">${loading ? 'Loading...' : userView ? 'Onboard an organization before adding its users.' : 'Onboard your first organization.'}</div>`}</section>`;
+      ${!userView?`<div class="provider-metrics">${[['Active subscriptions',customers.filter(o=>['active','trial','grace'].includes(o.subscription?.status)).length],['Expiring within 7 days',customers.filter(o=>o.subscription?.expiring_soon).length],['Expired or suspended',customers.filter(o=>['expired','suspended'].includes(o.subscription?.status)).length]].map(([label,value])=>`<section class="panel"><small>${label}</small><strong>${value}</strong></section>`).join('')}</div>`:''}<section class="panel"><div class="panel-heading"><h2>${userView ? 'User access (maximum two per organization)' : 'Organization workspaces'}</h2></div><div class="table-scroll"><table>${content}</table></div>${count ? '' : `<div class="empty">${loading ? 'Loading...' : userView ? 'Onboard an organization before adding its users.' : 'Onboard your first organization.'}</div>`}</section>`;
   }
 
   function form(kind, customers, users = []) {

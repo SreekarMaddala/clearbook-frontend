@@ -1,5 +1,28 @@
 # Billtrac frontend
 
+## Organization subscriptions
+
+Superadmins use **Organizations / Manage subscription** to assign/edit plans,
+renew monthly/yearly terms, extend expiry, suspend/resume access, and review change
+history. Changes require a reason and reject stale versions. Plan/status/expiry
+and active/expiring/expired subscription totals appear in the provider console.
+
+Organization users see a subscription badge and **Subscription** page with their
+plan, dates, days remaining, grace period, and access level. Expired subscriptions
+retain viewing/export access; edits and AI questions are disabled. Suspended
+subscriptions show subscription details without fetching ledger data. Users
+contact their software provider to renew; this release has no payment checkout.
+Dates are inclusive and use India Standard Time. The backend enforces access on
+every request; browser restrictions are only presentation. Membership disabling
+continues to deny access independently of subscription status.
+
+Deploy the matching backend and initialize existing organization subscriptions
+before publishing this frontend. New organizations receive a 14-day trial;
+existing organizations receive an initial 30 days of Standard access at rollout.
+Run `npm run test:subscriptions` for browser checks and `npm run test:integration`
+for existing ledger flows. Subscription assets are included by both the static
+build and the development server.
+
 ## Business data assistant
 
 Customer workspaces include an **Ask Billtrac** panel supporting Amazon Bedrock or Gemini
