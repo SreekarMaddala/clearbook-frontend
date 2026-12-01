@@ -70,3 +70,41 @@ body:not(.signed-out) footer{font-size:12px;color:#536e5b;line-height:1.6}
 .landing-page .bt-footer-contact>span{font-size:13px;color:#c6dfce}
 .landing-page .bt-footer-contact a{font-size:18px;font-weight:600;color:#f6f2ea;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:760px){.analytics-page .an-header{gap:12px;align-items:center;flex-direction:row;flex-wrap:wrap}.analytics-page .an-header-actions{width:auto;flex-wrap:wrap;margin:0}.analytics-page .an-header h1{font-size:30px}.landing-page .bt-footer-contact{flex-basis:100%}.landing-page .bt-contact a{font-size:22px}}
+
+/* Compact customer story with a continuous, pausable logo strip. */
+.landing-page .lp-customers{padding-block:48px}
+.landing-page .lp-customer-intro{display:grid;grid-template-columns:1fr minmax(240px,.65fr);gap:10px 32px;align-items:center}
+.landing-page .lp-customer-intro>.lp-kicker{grid-column:1/-1}
+.landing-page .lp-customer-intro h2{font-size:clamp(36px,3.6vw,52px);margin:0;line-height:1}
+.landing-page .lp-customer-intro p{margin:0;max-width:400px;line-height:1.6}
+.landing-page .lp-customer-logos{display:block;overflow:hidden;padding:0;margin:20px 0;border-block:1px solid #0a825420;mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)}
+.lp-logo-track{display:flex;width:max-content;animation:bt-customer-drift 26s linear infinite;will-change:transform}
+.lp-logo-group{display:flex;align-items:center;justify-content:space-around;flex-shrink:0;width:max(880px,min(88vw,1268px));height:108px;gap:32px;padding-inline:16px}
+.landing-page .lp-customer-logo{min-height:0;flex-shrink:0;gap:12px}
+.landing-page .lp-customer-logo svg{width:52px;height:52px}
+.landing-page .lp-customer-logo strong{font-size:27px}
+.landing-page .lp-customer-logo div>span{font-size:12px;letter-spacing:1.5px}
+.landing-page .lp-customer-infra{width:138px;height:100px}
+.landing-page .lp-customer-infra img{width:120px;height:120px}
+.lp-customer-logos:hover .lp-logo-track,.lp-customer-logos:focus-within .lp-logo-track{animation-play-state:paused}
+.lp-customer-logos:focus-visible{outline:2px solid #0a8254;outline-offset:4px}
+.landing-page .lp-customer-review{padding:28px;gap:12px;grid-template-columns:44px 1fr}
+.landing-page .lp-customer-review blockquote{font-size:clamp(24px,2.2vw,32px);margin:12px 0 18px;max-width:none}
+@keyframes bt-customer-drift{to{transform:translateX(-50%)}}
+@media(max-width:760px){
+ .landing-page .lp-customers{padding-block:32px}
+ .landing-page .lp-customer-intro{grid-template-columns:1fr;gap:12px}
+ .landing-page .lp-customer-intro h2{font-size:38px}
+ .landing-page .lp-customer-intro p{font-size:16px}
+ .landing-page .lp-customer-logos{margin:16px 0}
+ .lp-logo-group{height:96px}
+ .landing-page .lp-customer-review{padding:20px;grid-template-columns:1fr;gap:0}
+ .landing-page .lp-review-mark{height:30px;font-size:60px;line-height:1}
+ .landing-page .lp-customer-review blockquote{font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){
+ .lp-logo-track{animation:none;will-change:auto;width:100%}
+ .lp-logo-group{width:100%;height:auto;min-height:100px;flex-wrap:wrap;gap:16px;padding:12px}
+ .lp-logo-group[aria-hidden],.lp-logo-group>[aria-hidden]{display:none}
+ .landing-page .lp-customer-logos{mask-image:none}
+}
