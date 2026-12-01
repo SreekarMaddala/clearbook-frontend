@@ -1,5 +1,25 @@
 # Billtrac frontend
 
+## Visual design
+
+The public landing page and signed-in customer/provider workspaces share a forest,
+mint, warm-white and yellow visual system in `ui-theme.css`, loaded after the
+existing component styles. Headings use Barlow Condensed; the landing's supporting
+copy uses DM Serif Display, with local font fallbacks. Dashboard cards, financial
+tables, filters and forms use larger, higher-contrast text. The workspace menu
+retains its own scroll area and Subscription stays in the separate bottom section.
+
+The landing opens with a centered product hero, followed by the existing
+construction demonstration and interactive product previews. The construction
+story remains reversible and supports reduced motion. Public sample records
+remain clearly labelled. Product copy describes currently available features;
+invoice collection and reconciliation require separate feature implementation.
+
+The build and development server both include `ui-theme.css`. Verify with
+`npm run check`, `npm test`, `npm run test:subscriptions`, and
+`npm run test:integration`; browser QA should cover the landing, populated
+dashboard, analytics and forms on desktop and mobile.
+
 ## Organization subscriptions
 
 Superadmins use **Organizations / Manage subscription** to assign/edit plans,
