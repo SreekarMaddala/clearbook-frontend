@@ -12,6 +12,7 @@ if (!['http:', 'https:'].includes(backend.protocol)) throw new Error('API proxy 
 const ProxyAgent=backend.protocol==='https:'?https.Agent:http.Agent;
 const upstreamAgent=new ProxyAgent({keepAlive:true,maxSockets:4});
 const assets = {'/assistant.js':['assistant.js','text/javascript'],'/assistant.css':['assistant.css','text/css'],'/construction.css':['construction.css','text/css'],'/assets/construction-scene.js':['assets/construction-scene.js','text/javascript'],'/landing.js':['landing.js','text/javascript'],'/landing.css':['landing.css','text/css'],'/assets/landing-scene.js':['assets/landing-scene.js','text/javascript'],'/assets/at-infra-logo-green.png':['assets/at-infra-logo-green.png','image/png'],'/':['index.html','text/html'], '/index.html':['index.html','text/html'],
+  '/assets/favicon.svg':['assets/favicon.svg','image/svg+xml'],
   '/ui-theme.css':['ui-theme.css','text/css'],
   '/subscriptions.js':['subscriptions.js','text/javascript'], '/subscriptions.css':['subscriptions.css','text/css'],
   '/analytics.js':['analytics.js','text/javascript'], '/analytics.css':['analytics.css','text/css'], '/app.js':['app.js','text/javascript'], '/auth.js':['auth.js','text/javascript'], '/provider.js':['provider.js','text/javascript'], '/config.js':['config.js','text/javascript'], '/styles.css':['styles.css','text/css']};
