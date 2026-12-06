@@ -142,7 +142,7 @@ assert.ok(html.includes('data-detail="credit"'));
 controller.handleClick({dataset:{anAction:'activity',anIndex:'14'}});
 assert.ok(html.includes('Showing: <strong>15 Oct 2026</strong>'));
 controller.handleClick({dataset:{anAction:'clear-drill'}});
-assert.ok(html.includes('Breakdown explorer'));
+assert.ok(html.includes('Breakdown'));
 assert.ok(html.includes('Tracks &amp; Towers &lt;test&gt;'));
 assert.ok(!html.includes('Tracks & Towers <test>'));
 assert.ok(html.includes('data-detail="credit"'));

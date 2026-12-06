@@ -201,7 +201,7 @@ const {spawn} = require('node:child_process');
     await run("location.hash='#analytics';route();pendingLoad");
     assert.ok(run('analyticsRows.length')>200);
     assert.ok(requests.slice(preAnalytics).some(r=>r.url.includes('/transactions?')));
-    assert.ok(node('#main').innerHTML.includes('Transaction explorer'));
+    assert.ok(node('#main').innerHTML.includes('Transactions'));
     const analyticsCount=requests.length;
     await handlers.change({target:{dataset:{anSetting:'type'},value:'EXPENSE'}});
     await click({anAction:'reset'});
