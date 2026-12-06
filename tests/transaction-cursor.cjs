@@ -27,6 +27,9 @@ const context=vm.createContext({Intl,Date,URL,URLSearchParams,setTimeout,clearTi
  assert.ok(html.includes('data-pagination="3"'));
  assert.ok(!html.includes('NaN'));
  // Every ledger and directory uses the same day/month/custom controls.
+ assert.equal(run('dateRangeMode'),'month');
+ assert.equal(run('filters.from'),run('isoToday().slice(0,7)')+'-01');
+ assert.equal(run('filters.to'),run('monthEnd(isoToday().slice(0,7))'));
  run("reloadTransactions=async()=>{};page='transactions'");
  const change=(dataset,value)=>handlers.change({target:{dataset,value}});
  for(const view of ['transactions','accounts','clients','vendors','staff','subcontractors','creditors']){
@@ -79,12 +82,28 @@ const context=vm.createContext({Intl,Date,URL,URLSearchParams,setTimeout,clearTi
  assert.equal(run("dashboardQuery().get('from')"),'2026-11-01');
  assert.equal(run("dashboardQuery().get('to')"),'2026-11-30');
  assert.equal(run("dashboardQuery().get('payer')"),null,'Ledger selections must not restrict directory totals.');
- assert.ok(run('dateRangeControls()').includes('Custom dates'));
+ assert.ok(run('dateRangeControls()').includes('data-date-mode="custom"'));
  for(const key of ['accounts','clients','vendors','staff','subcontractors','creditors']){
   run(`page='${key}'`);
-  assert.ok(run("page==='clients'?clientsDirectory():page==='creditors'?creditors():directory()").includes('data-date-range'),`${key} needs date controls`);
+  assert.ok(run("page==='clients'?clientsDirectory():page==='creditors'?creditors():directory()").includes('data-date-mode'),`${key} needs date controls`);
  }
  run("render=()=>{};reloadTransactions=async()=>{};page='accounts'");
+ const dateClick=dataset=>handlers.click({target:{dataset,closest(){return this;}}});
+ run("dateRangeMode='month';filters={from:'2024-03-01',to:'2024-03-31',payer:'old-account'}");
+ await dateClick({dateStep:'-1'});
+ assert.equal(run('filters.from'),'2024-02-01');
+ assert.equal(run('filters.to'),'2024-02-29','Month navigation accounts for leap years.');
+ await dateClick({dateStep:'1'});
+ assert.equal(run('filters.to'),'2024-03-31');
+ await dateClick({dateCurrent:''});
+ assert.equal(run('filters.from'),run('isoToday().slice(0,7)')+'-01');
+ assert.equal(run('filters.payer'),'old-account','Date shortcuts preserve account selections.');
+ await dateClick({dateMode:'all'});
+ assert.equal(run("transactionQuery().get('from')"),null);
+ await dateClick({action:'clear-filters'});
+ assert.equal(run('dateRangeMode'),'month','Clearing filters restores the monthly default.');
+ assert.equal(run('filters.from'),run('isoToday().slice(0,7)')+'-01');
+ run("filters={from:'2026-11-01',to:'2026-11-30',payer:'old-account'}");
  const target={dataset:{directory:'chosen-account'},closest(){return this;}};
  await handlers.click({target});
  assert.equal(run('filters.payer'),'chosen-account');

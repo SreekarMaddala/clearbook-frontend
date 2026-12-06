@@ -108,7 +108,7 @@ const controller=browser.ClearbookAnalytics.create();
 latestContext={data,categories:['Steel'],locations:['Madnoor'],workspaceId:'org-a',today:'2026-11-09',loading:false,notify:msg=>notices.push(msg),repaint:()=>{repaints++;html=controller.render(latestContext);}};
 html=controller.render(latestContext);
 assert.ok(html.includes('data-an-value="month" aria-pressed="true"'));
-assert.ok(html.includes('type="month" data-an-setting="month" value="2026-11"'));
+assert.match(html, /type="month"[^>]*data-an-setting="month" value="2026-11"/);
 assert.ok(!html.includes('type="date" data-an-setting="from"'));
 controller.handleChange({dataset:{anSetting:'month'},value:'2026-10'});
 controller.handleClick({dataset:{anAction:'date-mode',anValue:'custom'}});
@@ -117,7 +117,7 @@ assert.ok(html.includes('data-an-setting="from" value="2026-10-01"'));
 assert.ok(html.includes('data-an-setting="to" value="2026-10-31"'));
 assert.ok(!html.includes('type="month"'));
 controller.handleClick({dataset:{anAction:'date-mode',anValue:'month'}});
-assert.ok(html.includes('type="month" data-an-setting="month" value="2026-10"'));
+assert.match(html, /type="month"[^>]*data-an-setting="month" value="2026-10"/);
 controller.handleClick({dataset:{anAction:'date-mode',anValue:'day'}});
 assert.ok(html.includes('data-an-value="day" aria-pressed="true"'));
 assert.ok(html.includes('data-an-setting="day" value="2026-11-09"'));
@@ -179,12 +179,12 @@ html=controller.render(latestContext);
 assert.ok(!html.includes('Madnoor receipts'),'A different workspace cannot inherit named views or filters.');
 assert.ok(!html.includes('role="alert"'));
 controller.handleClick({dataset:{anAction:'reset'}});
-assert.ok(html.includes('type="month" data-an-setting="month" value="2026-11"'));
+assert.match(html, /type="month"[^>]*data-an-setting="month" value="2026-11"/);
 // Existing browser preferences adopt Monthly without losing saved views.
 storage.set('clearbook.analytics.v1.org-legacy',JSON.stringify({settings:{period:'all',location:'Madnoor'},views:[{id:'legacy',name:'Old custom view',settings:{period:'custom',from:'2026-10-01',to:'2026-10-31'}}]}));
 latestContext={...latestContext,workspaceId:'org-legacy'};
 html=controller.render(latestContext);
-assert.ok(html.includes('type="month" data-an-setting="month" value="2026-11"'));
+assert.match(html, /type="month"[^>]*data-an-setting="month" value="2026-11"/);
 assert.ok(html.includes('Old custom view'));
 controller.handleClick({dataset:{anAction:'view',anId:'legacy'}});
 assert.ok(html.includes('data-an-setting="from" value="2026-10-01"'));
@@ -192,7 +192,7 @@ assert.ok(html.includes('data-an-setting="from" value="2026-10-01"'));
 controller.handleClick({dataset:{anAction:'date-mode',anValue:'month'}});
 controller.handleChange({dataset:{anSetting:'month'},value:'2026-10'});
 const reopened=browser.ClearbookAnalytics.create();
-assert.ok(reopened.render(latestContext).includes('type="month" data-an-setting="month" value="2026-10"'));
+assert.match(reopened.render(latestContext), /type="month"[^>]*data-an-setting="month" value="2026-10"/);
 assert.ok(repaints>=8);
 latestContext={...latestContext,workspaceId:'org-labour',data:{...data,transactions:[
  tx('labour','EXPENSE',750,{date:'2026-11-20',category:'LABOUR PAYMENTS',payee_name:'Raju <team>'}),
@@ -208,3 +208,15 @@ controller.handleClick({dataset:{anAction:'export-ledger'}});
 assert.ok(exportedTexts.at(-1).includes('Raju <team>'));
 assert.ok(exportedTexts.at(-1).includes('"750.00"'));
 console.log('PASS: analytics amounts, account flows, comparisons, filters, reversed records, chart aggregation, exports, saved views and workspace isolation.');
+
+// Date navigation keeps complete calendar months and resets ledger pagination.
+controller.handleClick({dataset:{anAction:'date-current'}});
+assert.match(html, /data-an-setting="month" value="2026-11"/);
+controller.handleChange({dataset:{anSetting:'month'},value:'2024-03'});
+controller.handleClick({dataset:{anAction:'date-step',anValue:'-1'}});
+assert.match(html, /data-an-setting="month" value="2024-02"/);
+assert.ok(html.includes('29 Feb 2024'));
+controller.handleClick({dataset:{anAction:'date-mode',anValue:'all'}});
+assert.ok(html.includes('data-an-value="all" aria-pressed="true"'));
+controller.handleClick({dataset:{anAction:'date-current'}});
+assert.match(html, /data-an-setting="month" value="2026-11"/);

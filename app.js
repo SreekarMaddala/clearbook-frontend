@@ -219,11 +219,11 @@ const overviewTransactions=()=>transactionRows;
 const overviewMonthLabel=()=>{const range=overviewRange();return overviewDateMode==='month'?salaryMonthLabel(overviewMonth):range.from===range.to&&range.from?dateLabel(range.from):range.from&&range.to?`${dateLabel(range.from)} to ${dateLabel(range.to)}`:range.from?`From ${dateLabel(range.from)}`:range.to?`Through ${dateLabel(range.to)}`:'All time';};
 function overviewControls(){return dateRangeControls(true);}
 function overviewTotals(){return summary.overview?.totals||{expenses:0,fronted:0,settled:0,credits:0,outstanding:summary.totals.outstanding};}
-let filters={payer:'',vendor:'',category:'',from:'',to:''};
-let dateRangeMode='all', overviewDateMode='month';
+let filters={payer:'',vendor:'',category:'',from:overviewMonth+'-01',to:monthEnd(overviewMonth)};
+let dateRangeMode='month', overviewDateMode='month';
 let overviewDates={from:'',to:''};
 const activeDateFilters=()=>page==='overview'?overviewDates:filters;
-const monthEnd=value=>new Date(Date.UTC(Number(value.slice(0,4)),Number(value.slice(5,7)),0)).toISOString().slice(0,10);
+function monthEnd(value){return new Date(Date.UTC(Number(value.slice(0,4)),Number(value.slice(5,7)),0)).toISOString().slice(0,10);}
 function overviewRange(){return overviewDateMode==='month'?{from:overviewMonth+'-01',to:monthEnd(overviewMonth)}:overviewDateMode==='all'?{}:{from:overviewDates.from||'',to:overviewDates.to||''};}
 const dateFilteredPage=()=>['accounts','clients','vendors','staff','subcontractors','creditors','transactions'].includes(page);
 function dashboardQuery(){
@@ -238,7 +238,18 @@ function dateRangeControls(overview=false){
  const mode=overview?overviewDateMode:dateRangeMode;
  const range=overview?overviewRange():filters;
  const month=overview?overviewMonth:(filters.from||isoToday()).slice(0,7);
- return `<div class="filters filter-fields date-range-controls"><label>Date range <select data-date-range aria-label="Date range">${[['all','All time'],['day','Day'],['month','Month'],['custom','Custom dates']].map(([value,label])=>`<option value="${value}" ${mode===value?'selected':''}>${label}</option>`).join('')}</select></label>${mode==='day'?`<label>Day <input type="date" aria-label="Day" data-date-day value="${esc(range.from||isoToday())}" required></label>`:mode==='month'?`<label>Month <input type="month" aria-label="${overview?'Overview month':'Month'}" ${overview?'data-overview-month':'data-date-month'} value="${esc(month)}" required></label>`:mode==='custom'?`<label>From <input type="date" aria-label="From date" data-filter="from" value="${esc(range.from||'')}" max="${esc(range.to||'9999-12-31')}"></label><label>To <input type="date" aria-label="To date" data-filter="to" value="${esc(range.to||'')}" min="${esc(range.from||'0001-01-01')}"></label>`:''}<span class="panel-subtitle">${esc(overview?overviewMonthLabel():periodLabel())}</span></div>`;
+ const current=mode==='month'&&month===isoToday().slice(0,7);
+ return `<section class="date-range-controls" aria-label="Date filters"><div class="date-filter-main"><div class="date-segments" role="group" aria-label="Date range">${[['month','Month'],['day','Day'],['custom','Custom'],['all','All time']].map(([value,label])=>`<button type="button" data-date-mode="${value}" value="${value}" aria-pressed="${mode===value}">${label}</button>`).join('')}</div><div class="date-selection">${['day','month'].includes(mode)?`<div class="date-navigator"><button type="button" data-date-step="-1" aria-label="Previous ${mode}" title="Previous ${mode}">&lsaquo;</button><label><span class="sr-only">${mode==='month'?'Month':'Day'}</span><input type="${mode==='month'?'month':'date'}" aria-label="${overview&&mode==='month'?'Overview month':mode==='month'?'Month':'Day'}" ${mode==='day'?'data-date-day':overview?'data-overview-month':'data-date-month'} value="${esc(mode==='month'?month:range.from||isoToday())}" required></label><button type="button" data-date-step="1" aria-label="Next ${mode}" title="Next ${mode}">&rsaquo;</button></div>`:mode==='custom'?`<div class="date-custom"><label><span>From</span><input type="date" aria-label="From date" data-filter="from" value="${esc(range.from||'')}" max="${esc(range.to||'9999-12-31')}"></label><span class="date-until" aria-hidden="true">&rarr;</span><label><span>To</span><input type="date" aria-label="To date" data-filter="to" value="${esc(range.to||'')}" min="${esc(range.from||'0001-01-01')}"></label></div>`:'<span class="date-all-label">Your complete payment history</span>'}</div><button type="button" class="date-today" data-date-current ${current?'disabled':''}>This month</button></div><div class="date-filter-caption"><span class="date-indicator" aria-hidden="true"></span><span>${esc(overview?overviewMonthLabel():periodLabel())}</span>${current?'<span class="date-current-badge">Current month</span>':''}</div></section>`;
+}
+function setDateMode(mode){
+ if(!['all','day','month','custom'].includes(mode))return false;
+ const previous={...(page==='overview'?overviewRange():filters)},dates=activeDateFilters();
+ if(page==='overview')overviewDateMode=mode;else dateRangeMode=mode;
+ if(mode==='day')dates.from=dates.to=isoToday();
+ if(mode==='month'){const month=page==='overview'?overviewMonth:(previous.from||isoToday()).slice(0,7);dates.from=month+'-01';dates.to=monthEnd(month);}
+ if(mode==='all'){dates.from='';dates.to='';}
+ if(mode==='custom'){dates.from=previous.from||isoToday().slice(0,7)+'-01';dates.to=previous.to||monthEnd(isoToday().slice(0,7));}
+ return true;
 }
 let openFilterGroups=new Set();
 const filterValues=key=>Array.isArray(filters[key])?filters[key]:filters[key]?[filters[key]]:[];
@@ -454,6 +465,18 @@ document.addEventListener('click', async event=>{
  const target=event.target.closest('button,a,[data-detail]');if(!target)return;
  try {
   if(page==='analytics'&&!isProvider()&&analytics?.handleClick(target))return;
+  if(target.dataset.dateMode!==undefined){if(setDateMode(target.dataset.dateMode)){pageNumber=1;await reloadTransactions();}return;}
+  if(target.dataset.dateCurrent!==undefined){const month=isoToday().slice(0,7);if(page==='overview')overviewMonth=month;setDateMode('month');const dates=activeDateFilters();dates.from=month+'-01';dates.to=monthEnd(month);pageNumber=1;await reloadTransactions();return;}
+  if(target.dataset.dateStep!==undefined){
+   const mode=page==='overview'?overviewDateMode:dateRangeMode,step=Number(target.dataset.dateStep);
+   if(!['day','month'].includes(mode)||![-1,1].includes(step))return;
+   const range=page==='overview'?overviewRange():filters,date=new Date((range.from||isoToday())+'T12:00:00Z');
+   if(mode==='month'){date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()+step);}else date.setUTCDate(date.getUTCDate()+step);
+   const value=date.toISOString().slice(0,10),dates=activeDateFilters();
+   dates.from=mode==='month'?value.slice(0,7)+'-01':value;dates.to=mode==='month'?monthEnd(value.slice(0,7)):value;
+   if(page==='overview'&&mode==='month')overviewMonth=value.slice(0,7);
+   pageNumber=1;await reloadTransactions();return;
+  }
   if(target.dataset.searchName!==undefined){selectSearchName(target.dataset.searchName);return;}
   const action=target.dataset.action;
   if(action==='my-profile'){openMyProfile();return;}
@@ -488,7 +511,7 @@ document.addEventListener('click', async event=>{
   if(!canEdit()&&(mutationActions.has(action)||target.dataset.edit||target.dataset.editClient||target.dataset.editReference||target.dataset.repay||target.dataset.paySalary||target.dataset.delete)){toast('Your subscription is read-only. Contact your software provider to renew.');return;}
   if(action==='add'){if(!connected){toast('Connect to the API first.');return;}if(await prepareForm())openForm();}
   if(action==='filters'){showFilters=!showFilters;if(showFilters)await prepareForm();render();}
-  if(action==='clear-filters'){dateRangeMode='all';overviewDateMode='month';filters={};tab='all';search='';pageNumber=1;await reloadTransactions();}
+  if(action==='clear-filters'){dateRangeMode='month';overviewDateMode='month';overviewMonth=isoToday().slice(0,7);overviewDates={from:'',to:''};filters={from:overviewMonth+'-01',to:monthEnd(overviewMonth)};tab='all';search='';pageNumber=1;await reloadTransactions();}
   if(action==='close-modal'&&!submitting)dialog.close();if(action==='close-detail'&&!submitting)detailDialog.close();
   if(action==='new-client')openClientForm();
   if(action==='new-staff'&&await prepareForm())openDirectoryForm('staff');
@@ -529,14 +552,7 @@ document.addEventListener('keydown',event=>{
  options[searchSuggestionIndex].scrollIntoView({block:'nearest'});
 });
 document.addEventListener('change',async event=>{const el=event.target;if(el.dataset.dateRange!==undefined){
- const mode=el.value;if(!['all','day','month','custom'].includes(mode))return;
- const previous={...(page==='overview'?overviewRange():filters)};
- const dates=activeDateFilters();
- if(page==='overview')overviewDateMode=mode;else dateRangeMode=mode;
- if(mode==='day'){dates.from=dates.to=isoToday();}
- if(mode==='month'){const month=page==='overview'?overviewMonth:isoToday().slice(0,7);dates.from=month+'-01';dates.to=monthEnd(month);}
- if(mode==='all'){dates.from='';dates.to='';}
- if(mode==='custom'){dates.from=previous.from||'';dates.to=previous.to||'';}
+ if(!setDateMode(el.value))return;
  pageNumber=1;await reloadTransactions();return;
  }if(el.dataset.dateDay!==undefined||el.dataset.dateMonth!==undefined){
  const dates=activeDateFilters();
