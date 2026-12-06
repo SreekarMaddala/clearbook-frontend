@@ -26,6 +26,46 @@ const context=vm.createContext({Intl,Date,URL,URLSearchParams,setTimeout,clearTi
  assert.ok(html.includes('Page 2 | 0 transactions'));
  assert.ok(html.includes('data-pagination="3"'));
  assert.ok(!html.includes('NaN'));
+ // Every ledger and directory uses the same day/month/custom controls.
+ run("reloadTransactions=async()=>{};page='transactions'");
+ const change=(dataset,value)=>handlers.change({target:{dataset,value}});
+ for(const view of ['transactions','accounts','clients','vendors','staff','subcontractors','creditors']){
+  run(`page='${view}'`);
+  for(const mode of ['day','month','custom'])assert.ok(run('dateRangeControls()').includes(`value="${mode}"`));
+ }
+ run("page='transactions'");
+ await change({dateRange:''},'day');
+ await change({dateDay:''},'2024-02-29');
+ assert.equal(run("transactionQuery().get('from')"),'2024-02-29');
+ assert.equal(run("transactionQuery().get('to')"),'2024-02-29');
+ assert.equal(run("dashboardQuery().get('to')"),'2024-02-29');
+ await change({dateRange:''},'month');
+ await change({dateMonth:''},'2024-02');
+ assert.equal(run("transactionQuery().get('from')"),'2024-02-01');
+ assert.equal(run("transactionQuery().get('to')"),'2024-02-29');
+ await change({dateRange:''},'custom');
+ await change({filter:'to'},'2026-03-05');
+ await change({filter:'from'},'2026-01-30');
+ assert.equal(run("transactionQuery().get('from')"),'2026-01-30');
+ assert.equal(run("transactionQuery().get('to')"),'2026-03-05');
+ run("page='overview';overviewMonth='2026-11'");
+ assert.equal(run("transactionQuery().get('from')"),'2026-11-01');
+ await change({dateRange:''},'day');
+ await change({dateDay:''},'2026-10-15');
+ assert.equal(run("dashboardQuery().get('from')"),'2026-10-15');
+ assert.equal(run("transactionQuery({all:true}).get('to')"),'2026-10-15');
+ await change({dateRange:''},'custom');
+ await change({filter:'to'},'2026-12-05');
+ assert.equal(run("dashboardQuery().get('to')"),'2026-12-05');
+ assert.equal(run("transactionQuery().get('to')"),'2026-12-05');
+ run("page='transactions'");
+ assert.equal(run("transactionQuery().get('from')"),'2026-01-30','Overview dates must not alter directory or ledger filters.');
+ await change({dateRange:''},'all');
+ assert.equal(run("transactionQuery().get('from')"),null);
+ run("summary.overview={buckets:[{label:'29 Feb 2024',expenses:20,repaid:0},{label:'01 Mar 2024',expenses:40,repaid:0}],spending:{}};");
+ const chart=run('charts()');
+ assert.ok(chart.includes('29 Feb 2024'));
+ assert.ok(chart.includes('01 Mar 2024'));
  const requests=[];
  const responses=[{items:[{id:'a'}],pagination:'cursor',total:null,next_cursor:'token-a'},
                   {items:[],pagination:'cursor',total:null,next_cursor:'token-b'},

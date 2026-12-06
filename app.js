@@ -103,11 +103,7 @@ function transactionQuery({all=false}={}) {
   if(Object.keys(selected).length)query.set('filters',JSON.stringify(selected));
   if(filters.from)query.set('from',filters.from);
   if(filters.to)query.set('to',filters.to);
-  if(page==='overview'){
-    const end=new Date(Date.UTC(Number(overviewMonth.slice(0,4)),Number(overviewMonth.slice(5,7)),0)).toISOString().slice(0,10);
-    query.set('from',filters.from && filters.from>overviewMonth+'-01'?filters.from:overviewMonth+'-01');
-    query.set('to',filters.to && filters.to<end?filters.to:end);
-  }
+  if(page==='overview'){const range=overviewRange();for(const key of ['from','to']){query.delete(key);if(range[key])query.set(key,range[key]);}}
   query.set('pagination','cursor');
   if(all)return query;
   const signature=new URLSearchParams(query);signature.delete('page');
@@ -220,21 +216,29 @@ function reloadTransactions(delay=0){
 let page='overview', tab='all', search='', pageNumber=1, showFilters=false;
 let overviewMonth=isoToday().slice(0,7);
 const overviewTransactions=()=>transactionRows;
-const overviewMonthLabel=()=>salaryMonthLabel(overviewMonth);
-function overviewControls(){return `<div class="filters filter-fields"><label>Month <input aria-label="Overview month" type="month" data-overview-month value="${esc(overviewMonth)}"></label><span class="panel-subtitle">Showing ${esc(overviewMonthLabel())}</span></div>`;}
+const overviewMonthLabel=()=>{const range=overviewRange();return overviewDateMode==='month'?salaryMonthLabel(overviewMonth):range.from===range.to&&range.from?dateLabel(range.from):range.from&&range.to?`${dateLabel(range.from)} to ${dateLabel(range.to)}`:range.from?`From ${dateLabel(range.from)}`:range.to?`Through ${dateLabel(range.to)}`:'All time';};
+function overviewControls(){return dateRangeControls(true);}
 function overviewTotals(){return summary.overview?.totals||{expenses:0,fronted:0,settled:0,credits:0,outstanding:summary.totals.outstanding};}
 let filters={payer:'',vendor:'',category:'',from:'',to:''};
-let customDateRange=false;
+let dateRangeMode='all', overviewDateMode='month';
+let overviewDates={from:'',to:''};
+const activeDateFilters=()=>page==='overview'?overviewDates:filters;
+const monthEnd=value=>new Date(Date.UTC(Number(value.slice(0,4)),Number(value.slice(5,7)),0)).toISOString().slice(0,10);
+function overviewRange(){return overviewDateMode==='month'?{from:overviewMonth+'-01',to:monthEnd(overviewMonth)}:overviewDateMode==='all'?{}:{from:overviewDates.from||'',to:overviewDates.to||''};}
 const dateFilteredPage=()=>['accounts','clients','vendors','staff','subcontractors','creditors','transactions'].includes(page);
 function dashboardQuery(){
  const query=new URLSearchParams({month:overviewMonth});
- if(dateFilteredPage())for(const key of ['from','to'])if(filters[key])query.set(key,filters[key]);
+ const range=page==='overview'?overviewRange():filters;
+ if(page==='overview')query.set('overview_range','1');
+ if(page==='overview'||dateFilteredPage())for(const key of ['from','to'])if(range[key])query.set(key,range[key]);
  return query;
 }
 function periodLabel(){return filters.from&&filters.to?`${dateLabel(filters.from)} to ${dateLabel(filters.to)}`:filters.from?`From ${dateLabel(filters.from)}`:filters.to?`Through ${dateLabel(filters.to)}`:'All time';}
-function dateRangeControls(){
- const custom=customDateRange||Boolean(filters.from||filters.to);
- return `<div class="filters filter-fields date-range-controls"><label>Date range <select data-date-range aria-label="Date range"><option value="all" ${!custom?'selected':''}>All time</option><option value="custom" ${custom?'selected':''}>Custom dates</option></select></label>${custom?`<label>From <input type="date" aria-label="From date" data-filter="from" value="${esc(filters.from||'')}" max="${esc(filters.to||'9999-12-31')}"></label><label>To <input type="date" aria-label="To date" data-filter="to" value="${esc(filters.to||'')}" min="${esc(filters.from||'0001-01-01')}"></label>`:''}<span class="panel-subtitle">${esc(periodLabel())}</span></div>`;
+function dateRangeControls(overview=false){
+ const mode=overview?overviewDateMode:dateRangeMode;
+ const range=overview?overviewRange():filters;
+ const month=overview?overviewMonth:(filters.from||isoToday()).slice(0,7);
+ return `<div class="filters filter-fields date-range-controls"><label>Date range <select data-date-range aria-label="Date range">${[['all','All time'],['day','Day'],['month','Month'],['custom','Custom dates']].map(([value,label])=>`<option value="${value}" ${mode===value?'selected':''}>${label}</option>`).join('')}</select></label>${mode==='day'?`<label>Day <input type="date" aria-label="Day" data-date-day value="${esc(range.from||isoToday())}" required></label>`:mode==='month'?`<label>Month <input type="month" aria-label="${overview?'Overview month':'Month'}" ${overview?'data-overview-month':'data-date-month'} value="${esc(month)}" required></label>`:mode==='custom'?`<label>From <input type="date" aria-label="From date" data-filter="from" value="${esc(range.from||'')}" max="${esc(range.to||'9999-12-31')}"></label><label>To <input type="date" aria-label="To date" data-filter="to" value="${esc(range.to||'')}" min="${esc(range.from||'0001-01-01')}"></label>`:''}<span class="panel-subtitle">${esc(overview?overviewMonthLabel():periodLabel())}</span></div>`;
 }
 let openFilterGroups=new Set();
 const filterValues=key=>Array.isArray(filters[key])?filters[key]:filters[key]?[filters[key]]:[];
@@ -245,7 +249,7 @@ function multiFilter(key,label,items){
 }
 function transactionFilterControls(){
  const payees=[...db.vendors.map(v=>[v.id,v.name]),...labourPayeeNames().map(name=>['name:'+name.toLowerCase(),name])];
- return `<div class="more-filters filter-fields">${multiFilter('payer','Accounts',db.accounts.map(a=>[a.id,a.name]))}${multiFilter('client','Clients',db.clients.map(c=>[c.id,c.name]))}${multiFilter('vendor','Payees',payees)}${multiFilter('category','Categories',categories.map(c=>[c,c]))}${multiFilter('location','Locations',locations.map(l=>[l,l]))}${page==='overview'?`<label>From <input aria-label="From date" type="date" data-filter="from" value="${esc(filters.from||'')}"></label><label>To <input aria-label="To date" type="date" data-filter="to" value="${esc(filters.to||'')}"></label>`:dateRangeControls()}<button class="chip" data-action="clear-filters">Clear filters</button><small class="filter-help">Match any selected value within a filter and all filters together.</small></div>`;
+ return `<div class="more-filters filter-fields">${multiFilter('payer','Accounts',db.accounts.map(a=>[a.id,a.name]))}${multiFilter('client','Clients',db.clients.map(c=>[c.id,c.name]))}${multiFilter('vendor','Payees',payees)}${multiFilter('category','Categories',categories.map(c=>[c,c]))}${multiFilter('location','Locations',locations.map(l=>[l,l]))}${page==='overview'?'':dateRangeControls()}<button class="chip" data-action="clear-filters">Clear filters</button><small class="filter-help">Match any selected value within a filter and all filters together.</small></div>`;
 }
 
 let formType='EXPENSE', editId=null, draft={};
@@ -276,7 +280,7 @@ function navigation(){
 }
 function heading(title,description,eyebrow='YOUR BUSINESS, AT A GLANCE'){return `<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="page-description">${description}</p></div><div class="heading-actions"><button class="button" data-action="refresh" ${loading?'disabled':''}>${icon('refresh')}${loading?'Refreshing...':'Refresh'}</button>${button('Export','export','download')}${button('Add transaction','add','plus','primary')}</div></div>`;}
 function metrics(creditorView=false){const n=creditorView?summary.totals:overviewTotals();const items=creditorView?[['Total capital fronted',n.fronted,'creditors','Across all external funding accounts'],['Total repaid',n.settled,'check','Reimbursed to your creditors'],['Outstanding payback',n.outstanding,'transactions','Your current reimbursement liability'],['Active creditors',activeCreditors().length,'vendors','With an outstanding balance']]:[['Total debits',n.expenses,'trend','Across all accounts & vendors'],['Externally funded',n.fronted,'creditors','Paid on behalf of your business'],['Total repaid',n.settled,'check','Returned to external creditors'],['Outstanding payback',n.outstanding,'transactions','Current balance · all time']];if(!creditorView)items.push(['Client credits',n.credits||0,'plus','Money received from clients']);return `<div class="metrics">${items.map(([label,value,ico,foot],i)=>`<div class="metric ${i===(creditorView?2:3)?'highlight':''}"><div class="metric-label">${label}<span class="metric-icon">${icon(ico)}</span></div><div class="metric-value">${creditorView&&i===3?value:money(value)}</div><div class="metric-foot">${i===0?'<strong>↗</strong>':''}${foot}</div></div>`).join('')}</div>`;}
-function charts(){const rows=overviewTransactions();const days=new Date(Number(overviewMonth.slice(0,4)),Number(overviewMonth.slice(5,7)),0).getDate();const weeks=Array.from({length:Math.ceil(days/7)},(_,i)=>({from:i*7+1,to:Math.min((i+1)*7,days)}));const labels=weeks.map(w=>`${w.from}–${w.to}`);const monthly=weeks.map((_,i)=>summary.overview?.weeks[i]||{expenses:0,repaid:0});const max=Math.max(50000,...monthly.flatMap(m=>[m.expenses,m.repaid]));const scale=Math.ceil(max/50000)*50000;const spending=Object.entries(summary.overview?.spending||{}).map(([name,value],i)=>({name,value,color:categoryColors[i%categoryColors.length]}));const total=spending.reduce((n,s)=>n+s.value,0);let position=0;const gradient=spending.map(s=>{const start=position;position+=total?s.value/total*100:0;return `${s.color} ${start}% ${position}%`;}).join(',');return `<div class="overview-grid"><section class="panel"><div class="panel-heading"><div><h2>Money in motion</h2><p class="panel-subtitle">Weekly debits and repayments · ${esc(overviewMonthLabel())}</p></div><div class="chart-legend"><span><i class="legend-dot"></i>Debits</span><span><i class="legend-dot light"></i>Repayments</span></div></div><div class="chart" role="img" aria-label="Weekly debits and repayments for ${esc(overviewMonthLabel())}"><div class="chart-scale">${[scale,scale*2/3,scale/3,0].map(v=>`<span>${v===0?'₹0':`₹${Math.round(v/1000)}k`}</span>`).join('')}</div><div class="chart-plot">${monthly.map((m,i)=>`<div class="bar-group" title="${labels[i]} ${esc(overviewMonthLabel())}: debits ${money(m.expenses)}, repayments ${money(m.repaid)}"><div class="bar" style="height:${m.expenses/scale*100}%"></div><div class="bar light" style="height:${m.repaid/scale*100}%"></div><span>${labels[i]}</span></div>`).join('')}</div></div><div class="chart-bottom"><span>${esc(overviewMonthLabel())}</span><strong>Every payment, accounted for ${icon('arrow')}</strong></div></section><section class="panel"><div class="panel-heading"><div><h2>Where your money goes</h2><p class="panel-subtitle">Debit breakdown by category · ${esc(overviewMonthLabel())}</p></div></div><div class="spending-content"><div class="donut" style="background:conic-gradient(${total?gradient:'#e7ebe5'})" role="img" aria-label="Debit distribution by category"><div class="donut-center"><small>Total debits</small><strong>${money(total)}</strong></div></div><div class="category-legend">${spending.map(s=>`<div class="category-row"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><strong>${total?Math.round(s.value/total*100):0}%</strong></div>`).join('')}</div></div><div class="chart-bottom"><span>${spending.length} debit categories</span><strong>Built from your transactions</strong></div></section></div>`;}
+function charts(){const rows=overviewTransactions();const days=new Date(Number(overviewMonth.slice(0,4)),Number(overviewMonth.slice(5,7)),0).getDate();const weeks=Array.from({length:Math.ceil(days/7)},(_,i)=>({from:i*7+1,to:Math.min((i+1)*7,days)}));const buckets=summary.overview?.buckets;const labels=buckets?buckets.map(b=>b.label):weeks.map(w=>`${w.from} to ${w.to}`);const monthly=buckets||weeks.map((_,i)=>summary.overview?.weeks[i]||{expenses:0,repaid:0});const max=Math.max(50000,...monthly.flatMap(m=>[m.expenses,m.repaid]));const scale=Math.ceil(max/50000)*50000;const spending=Object.entries(summary.overview?.spending||{}).map(([name,value],i)=>({name,value,color:categoryColors[i%categoryColors.length]}));const total=spending.reduce((n,s)=>n+s.value,0);let position=0;const gradient=spending.map(s=>{const start=position;position+=total?s.value/total*100:0;return `${s.color} ${start}% ${position}%`;}).join(',');return `<div class="overview-grid"><section class="panel"><div class="panel-heading"><div><h2>Money in motion</h2><p class="panel-subtitle">Debits and repayments · ${esc(overviewMonthLabel())}</p></div><div class="chart-legend"><span><i class="legend-dot"></i>Debits</span><span><i class="legend-dot light"></i>Repayments</span></div></div><div class="chart" role="img" aria-label="Debits and repayments for ${esc(overviewMonthLabel())}"><div class="chart-scale">${[scale,scale*2/3,scale/3,0].map(v=>`<span>${v===0?'₹0':`₹${Math.round(v/1000)}k`}</span>`).join('')}</div><div class="chart-plot">${monthly.map((m,i)=>`<div class="bar-group" title="${labels[i]} ${esc(overviewMonthLabel())}: debits ${money(m.expenses)}, repayments ${money(m.repaid)}"><div class="bar" style="height:${m.expenses/scale*100}%"></div><div class="bar light" style="height:${m.repaid/scale*100}%"></div><span>${labels[i]}</span></div>`).join('')}</div></div><div class="chart-bottom"><span>${esc(overviewMonthLabel())}</span><strong>Every payment, accounted for ${icon('arrow')}</strong></div></section><section class="panel"><div class="panel-heading"><div><h2>Where your money goes</h2><p class="panel-subtitle">Debit breakdown by category · ${esc(overviewMonthLabel())}</p></div></div><div class="spending-content"><div class="donut" style="background:conic-gradient(${total?gradient:'#e7ebe5'})" role="img" aria-label="Debit distribution by category"><div class="donut-center"><small>Total debits</small><strong>${money(total)}</strong></div></div><div class="category-legend">${spending.map(s=>`<div class="category-row"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><strong>${total?Math.round(s.value/total*100):0}%</strong></div>`).join('')}</div></div><div class="chart-bottom"><span>${spending.length} debit categories</span><strong>Built from your transactions</strong></div></section></div>`;}
 function filteredTransactions(){return transactionRows;}
 let searchSuggestionIndex=-1;
 function searchNames(){return [...new Set([...db.vendors,...db.clients,...db.accounts].map(item=>item.name))].filter(name=>name.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>a.localeCompare(b));}
@@ -484,7 +488,7 @@ document.addEventListener('click', async event=>{
   if(!canEdit()&&(mutationActions.has(action)||target.dataset.edit||target.dataset.editClient||target.dataset.editReference||target.dataset.repay||target.dataset.paySalary||target.dataset.delete)){toast('Your subscription is read-only. Contact your software provider to renew.');return;}
   if(action==='add'){if(!connected){toast('Connect to the API first.');return;}if(await prepareForm())openForm();}
   if(action==='filters'){showFilters=!showFilters;if(showFilters)await prepareForm();render();}
-  if(action==='clear-filters'){customDateRange=false;filters={};tab='all';search='';pageNumber=1;await reloadTransactions();}
+  if(action==='clear-filters'){dateRangeMode='all';overviewDateMode='month';filters={};tab='all';search='';pageNumber=1;await reloadTransactions();}
   if(action==='close-modal'&&!submitting)dialog.close();if(action==='close-detail'&&!submitting)detailDialog.close();
   if(action==='new-client')openClientForm();
   if(action==='new-staff'&&await prepareForm())openDirectoryForm('staff');
@@ -524,14 +528,30 @@ document.addEventListener('keydown',event=>{
  event.target.setAttribute('aria-activedescendant',options[searchSuggestionIndex].id);
  options[searchSuggestionIndex].scrollIntoView({block:'nearest'});
 });
-document.addEventListener('change',async event=>{const el=event.target;if(el.dataset.dateRange!==undefined){customDateRange=el.value==='custom';if(!customDateRange){filters.from='';filters.to='';pageNumber=1;await reloadTransactions();}else render();return;}if(el.dataset.subscriptionAction!==undefined){subscriptionUI.changeAction(el);return;}if(el.dataset.overviewMonth!==undefined){if(/^\d{4}-(0[1-9]|1[0-2])$/.test(el.value))overviewMonth=el.value;pageNumber=1;await reloadTransactions();return;}if(page==='analytics'&&!isProvider()&&analytics?.handleChange(el))return;if(el.dataset.filter){
+document.addEventListener('change',async event=>{const el=event.target;if(el.dataset.dateRange!==undefined){
+ const mode=el.value;if(!['all','day','month','custom'].includes(mode))return;
+ const previous={...(page==='overview'?overviewRange():filters)};
+ const dates=activeDateFilters();
+ if(page==='overview')overviewDateMode=mode;else dateRangeMode=mode;
+ if(mode==='day'){dates.from=dates.to=isoToday();}
+ if(mode==='month'){const month=page==='overview'?overviewMonth:isoToday().slice(0,7);dates.from=month+'-01';dates.to=monthEnd(month);}
+ if(mode==='all'){dates.from='';dates.to='';}
+ if(mode==='custom'){dates.from=previous.from||'';dates.to=previous.to||'';}
+ pageNumber=1;await reloadTransactions();return;
+ }if(el.dataset.dateDay!==undefined||el.dataset.dateMonth!==undefined){
+ const dates=activeDateFilters();
+ if(!el.value||el.validity?.valid===false){render();return;}
+ if(el.dataset.dateDay!==undefined){dates.from=dates.to=el.value;}else{dates.from=el.value+'-01';dates.to=monthEnd(el.value);}
+ pageNumber=1;await reloadTransactions();return;
+ }if(el.dataset.subscriptionAction!==undefined){subscriptionUI.changeAction(el);return;}if(el.dataset.overviewMonth!==undefined){if(/^\d{4}-(0[1-9]|1[0-2])$/.test(el.value))overviewMonth=el.value;pageNumber=1;await reloadTransactions();return;}if(page==='analytics'&&!isProvider()&&analytics?.handleChange(el))return;if(el.dataset.filter){
  const key=el.dataset.filter;
- if(['from','to'].includes(key)){const from=key==='from'?el.value:filters.from,to=key==='to'?el.value:filters.to;if(el.validity?.valid===false||(from&&to&&from>to)){toast('From date must be on or before to date.');el.value=filters[key]||'';return;}}
+ const valuesTarget=['from','to'].includes(key)?activeDateFilters():filters;
+ if(['from','to'].includes(key)){const from=key==='from'?el.value:valuesTarget.from,to=key==='to'?el.value:valuesTarget.to;if(el.validity?.valid===false||(from&&to&&from>to)){toast('From date must be on or before to date.');el.value=valuesTarget[key]||'';return;}}
  openFilterGroups=new Set([...(document.querySelectorAll?.('details[data-filter-group][open]')||[])].map(group=>group.dataset.filterGroup));
  if(el.type==='checkbox'){
   const values=new Set(filterValues(key));if(el.checked)values.add(el.value);else values.delete(el.value);
   filters[key]=[...values];
- }else filters[key]=el.value;
+ }else valuesTarget[key]=el.value;
  pageNumber=1;await reloadTransactions();
  if(el.type==='checkbox')document.getElementById?.(el.id)?.focus();
  }if(el.form?.id==='transaction-form'&&el.name==='category')changeExpenseCategory(el.value);if(el.form?.id==='transaction-form'&&el.name==='vendor')draft.vendor=el.value;});
